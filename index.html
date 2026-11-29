@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>百人一首 暗記と対局</title>
+<style>
+:root {
+  --bg: #f6f2e7;
+  --card: #fffdf8;
+  --ink: #23201c;
+  --sub: #6f675c;
+  --line: #e3dccb;
+  --green: #1d4a37;
+  --green-2: #2c6a50;
+  --red: #b3261e;
+  --gold: #b88a1b;
+  --blue: #2f5d8a;
+  --ok: #2e7d4f;
+  --no: #a8432f;
+  --mem: #b88a1b;
+  --mincho: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "MS PMincho", serif;
+  --sans: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: calc(68px + env(safe-area-inset-bottom));
+}
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.mincho { font-family: var(--mincho); }
+.mono { font-variant-numeric: tabular-nums; }
+.center { text-align: center; }
+h2 { margin: 0 0 12px; font-size: 1.25rem; }
+h3 { margin: 16px 0 8px; font-size: 1rem; color: var(--green); }
+kbd { font-family: var(--sans); font-size: .7rem; opacity: .6; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 6px; }
+
+/* ---------- header / tabbar ---------- */
+.app-header {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 52px; padding: 0 16px;
+  background: var(--green); color: #fdfaf2;
+  border-bottom: 3px solid var(--red);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--mincho); font-weight: 700; letter-spacing: .08em; }
+.seal { width: 30px; height: 30px; display: grid; place-items: center; background: var(--red); border: 1px solid var(--gold); border-radius: 6px; }
+.streak { font-size: .85rem; background: rgba(255,255,255,.12); padding: 4px 10px; border-radius: 99px; }
+.streak:empty { display: none; }
+
+.tabbar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--card); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar button { background: none; border: 0; padding: 8px 0 10px; font-size: .75rem; color: var(--sub); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tabbar button span { font-size: 1.25rem; }
+.tabbar button.active { color: var(--green); font-weight: 700; }
+
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+.view { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.hint { color: var(--sub); font-size: .85rem; line-height: 1.6; margin: 6px 0; }
+
+/* ---------- buttons ---------- */
+.btn { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 600; }
+.btn:hover { border-color: var(--green-2); }
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-danger { color: var(--red); border-color: #e6c2bd; }
+.btn-small { padding: 6px 12px; font-size: .85rem; }
+.btn-ghost { background: none; border: 0; color: var(--sub); padding: 6px 4px; }
+.btn-icon { background: none; border: 1px solid var(--line); border-radius: 99px; width: 40px; height: 40px; font-size: 1.1rem; }
+.btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+.btn-row.wrap { flex-wrap: wrap; }
+.btn-hero {
+  width: 100%; border: 0; border-radius: var(--radius); padding: 20px 16px;
+  background: linear-gradient(135deg, var(--green), var(--green-2)); color: #fff;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  box-shadow: 0 6px 16px rgba(29,74,55,.25);
+}
+.btn-hero:active { transform: scale(.99); }
+.btn-hero.done { background: linear-gradient(135deg, #7b6a3a, var(--gold)); }
+.hero-main { font-size: 1.3rem; font-weight: 800; letter-spacing: .05em; }
+.hero-sub { font-size: .9rem; opacity: .9; }
+
+.mode-switch, .seg-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mode-switch { justify-content: center; }
+.seg { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 8px 14px; font-size: .9rem; }
+.seg.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* ---------- home ---------- */
+.home-hero { display: flex; align-items: center; gap: 20px; justify-content: center; flex-wrap: wrap; }
+.ring-wrap { position: relative; width: 140px; height: 140px; }
+.ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--line); stroke-width: 10; }
+.ring-fg { fill: none; stroke: var(--gold); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: 326.7; transition: stroke-dashoffset .6s; }
+.ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-text b { font-size: 2.2rem; font-family: var(--mincho); }
+.ring-text small { color: var(--sub); font-size: .75rem; }
+.home-stats { display: flex; flex-direction: column; gap: 8px; font-size: .95rem; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.dot-mem { background: var(--gold); } .dot-learn { background: var(--green-2); } .dot-new { background: var(--line); }
+.home-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font-weight: 700; }
+.tile small { color: var(--sub); font-weight: 400; font-size: .78rem; }
+.tile-ic { font-size: 1.4rem; }
+
+/* ---------- practice ---------- */
+.practice-top { display: flex; align-items: center; gap: 12px; }
+.progress-line { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.progress-line div { height: 100%; width: 0; background: var(--green-2); transition: width .3s; }
+.stage { min-height: 300px; display: flex; flex-direction: column; gap: 10px; }
+.stage-head { display: flex; align-items: center; gap: 8px; }
+.stage-head .btn-icon { margin-left: auto; }
+.no-badge { font-family: var(--mincho); font-weight: 700; color: var(--green); }
+.tag { font-size: .75rem; padding: 3px 10px; border-radius: 99px; background: #eef3ef; color: var(--green); }
+.tag.new { background: #fff1d6; color: #8a5a00; }
+.tag.weak { background: #fbe7e3; color: var(--no); }
+.kami-text { font-family: var(--mincho); font-size: clamp(1.4rem, 4.6vw, 2rem); line-height: 1.7; font-weight: 700; letter-spacing: .06em; }
+.kami-text .ph, .shimo-text .ph { display: inline-block; margin-right: .6em; }
+.kami-text .kimari { color: var(--red); }
+.shimo-text { font-family: var(--mincho); font-size: clamp(1.3rem, 4.2vw, 1.8rem); line-height: 1.7; font-weight: 700; color: var(--green); letter-spacing: .06em; }
+.kana-text { color: var(--sub); font-size: .95rem; letter-spacing: .05em; }
+.kana-text .ph { display: inline-block; margin-right: .8em; }
+.kana-text .kimari { color: var(--red); font-weight: 700; }
+.poet { color: var(--sub); font-size: .85rem; margin-top: 6px; }
+.kimariji-note { margin-top: 8px; font-size: .9rem; }
+.kimariji-note b { color: var(--red); font-family: var(--mincho); font-size: 1.1rem; }
+.blurred { filter: blur(7px); user-select: none; }
+
+.think { display: flex; align-items: center; gap: 12px; color: var(--sub); margin-top: auto; }
+.think-ring { position: relative; width: 48px; height: 48px; }
+.think-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.tr-bg { fill: none; stroke: var(--line); stroke-width: 4; }
+.tr-fg { fill: none; stroke: var(--red); stroke-width: 4; stroke-dasharray: 119.4; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+.think-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.1rem; color: var(--ink); }
+
+.answer { border-top: 1px dashed var(--line); padding-top: 12px; animation: fadeIn .3s; }
+.answer-row { display: flex; gap: 16px; align-items: flex-start; }
+.answer-text { flex: 1; min-width: 0; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+/* 取り札（縦書き） */
+.torifuda {
+  flex-shrink: 0;
+  width: 92px; height: 128px; padding: 8px 6px;
+  background: #fffaf0; border: 2px solid #3c6b4f; border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 4px #c9b78a;
+  writing-mode: vertical-rl; text-orientation: upright;
+  font-family: var(--mincho); font-weight: 700; font-size: 16px; line-height: 1.35; letter-spacing: .04em;
+  display: flex; align-items: center; justify-content: center;
+}
+.torifuda.small { width: 74px; height: 104px; font-size: 13px; }
+
+.actions, .grade { display: flex; gap: 10px; justify-content: center; }
+.btn-reveal { flex: 1; max-width: 420px; padding: 16px; border-radius: var(--radius); border: 2px solid var(--green); background: var(--card); color: var(--green); font-weight: 800; font-size: 1.1rem; }
+.g-btn { flex: 1; max-width: 220px; padding: 18px 8px; border-radius: var(--radius); border: 0; color: #fff; font-weight: 800; font-size: 1.1rem; }
+.g-btn.wide { max-width: 420px; }
+.g-no { background: var(--no); }
+.g-ok { background: var(--ok); }
+.g-mem { background: var(--mem); }
+.g-btn:active, .btn-reveal:active { transform: scale(.98); }
+
+.quiz { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; justify-items: center; margin-top: auto; }
+.quiz button { background: none; border: 0; padding: 0; }
+.quiz .torifuda { transition: transform .15s, box-shadow .15s; }
+.quiz button:hover .torifuda { transform: translateY(-3px); }
+.quiz .correct .torifuda { border-color: var(--ok); box-shadow: 0 0 0 4px rgba(46,125,79,.35); }
+.quiz .wrong .torifuda { border-color: var(--no); opacity: .55; }
+@media (max-width: 480px) { .quiz { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- summary ---------- */
+.summary h2 { text-align: center; }
+.sum-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.sum-grid b { display: block; font-size: 1.8rem; font-family: var(--mincho); }
+.sum-grid small { color: var(--sub); font-size: .75rem; }
+.mini-list { display: flex; flex-direction: column; gap: 6px; }
+.mini-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: .9rem; }
+.mini-item .k { color: var(--red); font-family: var(--mincho); font-weight: 700; min-width: 4.5em; }
+.mini-item .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.mini-item { text-align: left; width: 100%; }
+
+/* ---------- list ---------- */
+.list-toolbar { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 60px; z-index: 5; }
+.list-toolbar select, .list-toolbar input[type=search] { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: #fff; }
+.list-toolbar input[type=search] { flex: 1; min-width: 140px; }
+.list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.pcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.pcard.is-mem { border-color: #e2cf9b; background: #fffbef; }
+.pcard-head { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--sub); }
+.pcard-head .k { color: var(--red); font-family: var(--mincho); font-weight: 700; font-size: .95rem; }
+.pcard-head .btn-icon { width: 32px; height: 32px; font-size: .9rem; margin-left: auto; }
+.pcard .kami-text { font-size: 1.05rem; }
+.pcard .shimo-text { font-size: 1rem; cursor: pointer; }
+.pcard .poet { margin: 0; }
+.lv { display: inline-flex; gap: 2px; }
+.lv i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.lv i.on { background: var(--green-2); }
+.mem-check { display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; font-weight: 700; color: var(--sub); }
+.mem-check.on { background: var(--mem); color: #fff; border-color: var(--mem); }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
+
+/* ---------- forms ---------- */
+.form-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.form-grid label:not(.chk) { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; font-weight: 600; }
+.form-grid select, .form-grid input[type=number] { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; font-weight: 400; }
+.form-grid input[type=range] { width: 100%; accent-color: var(--green); }
+.inline { display: flex; align-items: center; gap: 6px; }
+.inline input { width: 80px; }
+
+/* ---------- match ---------- */
+.player-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-bottom: 8px; }
+.player-row input { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; min-width: 0; }
+.mic-test { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.match-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+.mic-state { font-size: .85rem; padding: 4px 10px; border-radius: 99px; background: #eee; color: var(--sub); }
+.mic-state.on { background: #e3f3e8; color: var(--ok); }
+.mic-state.on::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .2; } }
+.match-stage { min-height: 200px; }
+.taker { font-size: 1.3rem; font-weight: 800; color: var(--red); min-height: 1.6em; }
+.heard { color: var(--sub); font-size: .85rem; min-height: 1.3em; }
+.player-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.pbtn { border: 2px solid var(--green); background: var(--card); border-radius: var(--radius); padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pbtn b { font-size: 1.1rem; }
+.pbtn .cnt { font-size: 1.6rem; font-family: var(--mincho); color: var(--green); font-weight: 800; }
+.pbtn .ote { font-size: .75rem; color: var(--no); background: none; border: 1px solid #e6c2bd; border-radius: 99px; padding: 2px 10px; }
+.pbtn.flash { animation: flash .8s; }
+@keyframes flash { 0% { background: #ffe9a8; } 100% { background: var(--card); } }
+
+/* ---------- report ---------- */
+.report h2 { text-align: center; }
+.rank { display: flex; flex-direction: column; gap: 8px; }
+.rank-row { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+.rank-row.first { background: #fff6dc; border-color: #e7cf8a; }
+.rank-row .pos { font-family: var(--mincho); font-size: 1.4rem; font-weight: 800; text-align: center; }
+.rank-row .name { font-weight: 800; font-size: 1.1rem; }
+.rank-row .detail { color: var(--sub); font-size: .8rem; }
+.rank-row .score { font-family: var(--mincho); font-size: 1.6rem; font-weight: 800; color: var(--green); }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.bar div { height: 100%; background: var(--green-2); }
+table.tl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table.tl th, table.tl td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; }
+table.tl td.k { color: var(--red); font-family: var(--mincho); font-weight: 700; }
+.report-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.fact { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.fact small { color: var(--sub); display: block; font-size: .75rem; }
+.fact b { font-size: 1rem; }
+
+.grade-note { margin: 0; text-align: center; color: var(--sub); font-size: .85rem; line-height: 1.5; }
+
+/* ---------- スマホ ---------- */
+button, .seg, .tile, a { touch-action: manipulation; } /* ダブルタップで拡大しない・タップの遅れをなくす */
+@media (hover: none) { kbd { display: none; } }
+@media (max-width: 560px) {
+  .app-header { padding: 0 12px; padding-top: env(safe-area-inset-top); height: calc(48px + env(safe-area-inset-top)); }
+  .brand-name { font-size: .95rem; }
+  main { padding: 10px; }
+  .view { gap: 10px; }
+  .card { padding: 12px; }
+  .stage { min-height: 240px; }
+  .answer-row { gap: 10px; }
+  .torifuda { width: 78px; height: 110px; font-size: 14px; }
+  .torifuda.small { width: 68px; height: 96px; font-size: 12px; }
+  .grade { gap: 6px; }
+  .g-btn { padding: 16px 4px; font-size: .95rem; line-height: 1.3; }
+  /* 答えのボタンを画面の下（タブの上）に固定して、親指で押しやすく */
+  #pGrade, #pActions { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 6; padding: 6px 0; background: linear-gradient(transparent, var(--bg) 30%); }
+  .sum-grid { grid-template-columns: repeat(2, 1fr); }
+  .home-hero { gap: 12px; }
+  .ring-wrap { width: 120px; height: 120px; }
+  .list-toolbar { top: calc(54px + env(safe-area-inset-top)); }
+  .list-grid { grid-template-columns: 1fr; }
+  .player-row { grid-template-columns: 1fr 1fr auto; }
+  .player-btns { grid-template-columns: repeat(2, 1fr); }
+  .pbtn { padding: 14px 6px; }
+  table.tl { font-size: .78rem; }
+  .btn-row { flex-wrap: wrap; }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .g-btn { font-size: .85rem; }
+  .kami-text { font-size: 1.3rem; }
+}
+
+.toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(35,32,28,.92); color: #fff; padding: 10px 18px; border-radius: 99px; z-index: 50; font-size: .9rem; max-width: 90vw; text-align: center; }
+
+@media print {
+  .app-header, .tabbar, .btn-row, .no-print { display: none !important; }
+  body { background: #fff; padding: 0; }
+  .card { border: 0; box-shadow: none; }
+}
+
+/* ---------- JavaScript が動かないとき・エラーのとき ---------- */
+.js-off { background: #fff3cd; color: #5c4400; border-bottom: 2px solid var(--gold); padding: 14px 16px; font-size: .95rem; line-height: 1.7; }
+.js-off b:first-child { display: block; font-size: 1.05rem; color: var(--red); margin-bottom: 4px; }
+.js .js-off { display: none; }
+.err-bar { position: sticky; top: 0; z-index: 60; background: var(--red); color: #fff; padding: 10px 14px; font-size: .85rem; line-height: 1.5; word-break: break-all; }
+
+</style>
+<script>
+  // JavaScript が動いているかの目印と、エラーを画面に出すしくみ（古いブラウザでも動く書き方）
+  document.documentElement.className += ' js';
+  (function () {
+    var errs = [];
+    function show() {
+      var b = document.getElementById('errBar');
+      if (!b || !errs.length) return;
+      b.hidden = false;
+      b.textContent = '⚠ うまく動いていません：' + errs.join(' / ') + '（この文を作った人に伝えてください）';
+    }
+    window.addEventListener('error', function (e) {
+      errs.push((e.message || 'エラー') + (e.lineno ? '［' + e.lineno + '行目］' : ''));
+      show();
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason;
+      errs.push(String(r && r.message || r));
+      show();
+    });
+    document.addEventListener('DOMContentLoaded', show);
+  })();
+</script>
+</head>
+<body>
+<div id="jsOff" class="js-off">
+  <b>このままではアプリが動きません</b>
+  iPhone の「ファイル」アプリや、LINE・メールのプレビュー画面では、アプリのしくみ（JavaScript）が止められているため、ボタンを押しても反応しません。<br>
+  ・iPhone：このファイルを Web に置いた URL を <b>Safari</b> で開いてください。<br>
+  ・パソコン：<b>Edge か Chrome</b> で開いてください。<br>
+  ・Android：ファイルを保存して <b>Chrome</b> で開いてください。
+</div>
+<div id="errBar" class="err-bar" hidden></div>
+<header class="app-header">
+  <div class="brand"><span class="seal">歌</span><span class="brand-name">百人一首 暗記と対局</span></div>
+  <div class="header-right">
+    <span id="streakBadge" class="streak" title="連続学習日数"></span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ===================== ホーム ===================== -->
+  <section id="view-home" class="view">
+    <div class="home-hero card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" class="ring">
+          <circle cx="60" cy="60" r="52" class="ring-bg"/>
+          <circle cx="60" cy="60" r="52" class="ring-fg" id="homeRing"/>
+        </svg>
+        <div class="ring-text"><b id="homeMemCount">0</b><small>/ 100首 暗記</small></div>
+      </div>
+      <div class="home-stats">
+        <div><span class="dot dot-mem"></span>暗記済み <b id="statMem">0</b></div>
+        <div><span class="dot dot-learn"></span>練習中 <b id="statLearn">0</b></div>
+        <div><span class="dot dot-new"></span>まだ習っていない <b id="statNew">100</b></div>
+      </div>
+    </div>
+
+    <button id="btnToday" class="btn-hero">
+      <span class="hero-main" id="todayLabel">今日の練習をはじめる</span>
+      <span class="hero-sub" id="todaySub"></span>
+    </button>
+
+    <div class="mode-switch" role="radiogroup" aria-label="練習のやり方">
+      <button class="seg" data-pmode="recall">🧠 思い出す</button>
+      <button class="seg" data-pmode="quiz">🃏 4択で札を選ぶ</button>
+    </div>
+    <p class="hint center" id="pmodeHint"></p>
+
+    <div class="home-grid">
+      <button class="tile" data-go="list"><span class="tile-ic">📖</span><span>暗記帳</span><small>100首の一覧・チェック</small></button>
+      <button class="tile" data-go="match"><span class="tile-ic">🎴</span><span>対局</span><small>読み上げ・声で記録</small></button>
+      <button class="tile" id="btnWeak"><span class="tile-ic">🔁</span><span>苦手な札だけ</span><small id="weakSub">まちがえた札を復習</small></button>
+      <button class="tile" data-go="settings"><span class="tile-ic">⚙</span><span>設定</span><small>声・速さ・1日の量</small></button>
+    </div>
+    <p class="hint">「今日の練習」は、アプリが出題する札を自動で選びます（復習の日が来た札＋新しい札）。答えたら「まだ／わかった／暗記した！」を押すだけです。わかった札は1日後→3日後→1週間後…と間隔をあけて出題し、4回続けてわかると自動で「暗記した！」になります。</p>
+  </section>
+
+  <!-- ===================== 練習 ===================== -->
+  <section id="view-practice" class="view" hidden>
+    <div class="practice-top">
+      <button class="btn-ghost" id="btnQuitPractice">✕ やめる</button>
+      <div class="progress-line"><div id="practiceBar"></div></div>
+      <span id="practiceCount" class="mono">0/0</span>
+    </div>
+
+    <div id="practiceStage" class="stage card">
+      <div class="stage-head">
+        <span id="pNo" class="no-badge">第1首</span>
+        <span id="pTag" class="tag"></span>
+        <button class="btn-icon" id="btnReplay" title="もう一度聞く (R)">🔊</button>
+      </div>
+      <div id="pKami" class="kami-text"></div>
+      <div id="pKamiKana" class="kana-text"></div>
+
+      <div id="pThink" class="think">
+        <div class="think-ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="tr-bg"/><circle cx="22" cy="22" r="19" class="tr-fg" id="thinkRing"/></svg><b id="thinkNum">5</b></div>
+        <span>下の句を思い出してください</span>
+      </div>
+
+      <div id="pAnswer" class="answer" hidden>
+        <div class="answer-row">
+          <div id="pTorifuda" class="torifuda"></div>
+          <div class="answer-text">
+            <div id="pShimo" class="shimo-text"></div>
+            <div id="pShimoKana" class="kana-text"></div>
+            <div id="pPoet" class="poet"></div>
+            <div id="pKimariji" class="kimariji-note"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pQuiz" class="quiz" hidden></div>
+    </div>
+
+    <div id="pActions" class="actions">
+      <button class="btn-reveal" id="btnReveal">答えを見る <kbd>Space</kbd></button>
+    </div>
+    <p id="pGradeNote" class="grade-note" hidden></p>
+    <div id="pGrade" class="grade" hidden></div>
+  </section>
+
+  <!-- ===================== 練習結果 ===================== -->
+  <section id="view-summary" class="view" hidden>
+    <div class="card summary">
+      <h2 class="mincho">今日の練習おわり！</h2>
+      <div class="sum-grid">
+        <div><b id="sumOk">0</b><small>わかった</small></div>
+        <div><b id="sumNo">0</b><small>まだ</small></div>
+        <div><b id="sumNew">0</b><small>新しい札</small></div>
+        <div><b id="sumMem">0</b><small>暗記済み(全体)</small></div>
+      </div>
+      <p id="sumMsg" class="center"></p>
+      <div id="sumWeakList" class="mini-list"></div>
+      <div class="btn-row">
+        <button class="btn" id="btnMore">もう少しやる（10枚）</button>
+        <button class="btn btn-primary" data-go="home">ホームへ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 暗記帳 ===================== -->
+  <section id="view-list" class="view" hidden>
+    <div class="list-toolbar card">
+      <div class="seg-row" id="listFilter">
+        <button class="seg active" data-f="all">すべて</button>
+        <button class="seg" data-f="todo">まだ</button>
+        <button class="seg" data-f="mem">暗記済み</button>
+      </div>
+      <div class="seg-row">
+        <select id="listKimari" aria-label="決まり字の字数">
+          <option value="0">決まり字：すべて</option>
+          <option value="1">1字決まり（むすめふさほせ）</option>
+          <option value="2">2字決まり</option>
+          <option value="3">3字決まり</option>
+          <option value="4">4字以上</option>
+        </select>
+        <input id="listSearch" type="search" placeholder="検索（歌・歌人・番号）">
+        <label class="chk"><input type="checkbox" id="listHideShimo"> 下の句をかくす</label>
+      </div>
+      <div class="seg-row">
+        <span id="listCount" class="hint"></span>
+        <button class="btn btn-small" id="btnListPractice">この一覧で練習</button>
+      </div>
+    </div>
+    <div id="listGrid" class="list-grid"></div>
+  </section>
+
+  <!-- ===================== 対局 ===================== -->
+  <section id="view-match" class="view" hidden>
+
+    <!-- 準備 -->
+    <div id="matchSetup">
+      <div class="card">
+        <h2 class="mincho">対局の準備</h2>
+        <h3>参加する人</h3>
+        <div id="playerList"></div>
+        <button class="btn btn-small" id="btnAddPlayer">＋ 人を追加</button>
+        <p class="hint">札を取ったら「<b>M取った！</b>」「<b>Mさん取った</b>」のように声に出すと、その人の札として記録します。<br>
+          お手つきは「Mお手つき」、他に「つぎ」「もう一回」「取り消し」「ストップ」も使えます。<br>
+          名前がうまく聞き取られないときは、下のマイクテストで表示された書き方を「呼び名」に足してください（カンマ区切り）。</p>
+
+        <div class="mic-test">
+          <button class="btn btn-small" id="btnMicTest">🎙 マイクテスト</button>
+          <span id="micTestOut" class="hint">「M取った」と言ってみてください</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>札と読み方</h3>
+        <div class="form-grid">
+          <label>読む札
+            <select id="mPool">
+              <option value="all">100首すべて</option>
+              <option value="mem">暗記済みの札だけ</option>
+              <option value="learned">練習したことのある札</option>
+              <option value="range">番号で範囲指定</option>
+            </select>
+          </label>
+          <label id="mRangeWrap" hidden>番号
+            <span class="inline"><input type="number" id="mFrom" min="1" max="100" value="1"> 〜 <input type="number" id="mTo" min="1" max="100" value="20"></span>
+          </label>
+          <label>枚数
+            <select id="mCount">
+              <option value="10">10枚</option>
+              <option value="20">20枚</option>
+              <option value="50">50枚</option>
+              <option value="0" selected>選んだ札すべて</option>
+            </select>
+          </label>
+          <label>読み方
+            <select id="mStyle">
+              <option value="home">家庭式（上の句→下の句。取られるまで下の句をくり返す）</option>
+              <option value="kyogi">競技式（上の句を読み、取られたら下の句）</option>
+            </select>
+          </label>
+          <label>下の句をくり返す間隔
+            <select id="mRepeat">
+              <option value="6">6秒ごと</option>
+              <option value="10" selected>10秒ごと</option>
+              <option value="15">15秒ごと</option>
+              <option value="0">くり返さない</option>
+            </select>
+          </label>
+          <label>だれも取らないとき
+            <select id="mTimeout">
+              <option value="0">取られるまで待つ</option>
+              <option value="30" selected>30秒で次の札へ</option>
+              <option value="60">60秒で次の札へ</option>
+            </select>
+          </label>
+          <label class="chk"><input type="checkbox" id="mJoka" checked> はじめに序歌（なにわづに…）を読む</label>
+          <label class="chk"><input type="checkbox" id="mShowText" checked> 画面に読んでいる歌を表示する</label>
+          <label class="chk"><input type="checkbox" id="mVoice" checked> 声で取った人を記録する（マイクを使う）</label>
+        </div>
+        <p class="hint">声の聞き取りは、ブラウザの音声認識機能を使います（Chrome は Google、Edge は Microsoft のサーバーに音声が送られます）。使わないときは、画面の名前ボタンを押しても記録できます。</p>
+        <button class="btn-hero" id="btnStartMatch"><span class="hero-main">対局をはじめる</span></button>
+      </div>
+
+      <div class="card" id="historyCard">
+        <h3>これまでの対局</h3>
+        <div id="historyList" class="mini-list"></div>
+      </div>
+    </div>
+
+    <!-- 対局中 -->
+    <div id="matchPlay" hidden>
+      <div class="match-top card">
+        <div><b id="mCardNo" class="mono">1 / 100</b> <span id="mPhase" class="tag"></span></div>
+        <div id="micState" class="mic-state off">🎙 オフ</div>
+      </div>
+      <div class="card stage match-stage">
+        <div id="mKami" class="kami-text"></div>
+        <div id="mShimo" class="shimo-text"></div>
+        <div id="mTaker" class="taker"></div>
+        <div id="mHeard" class="heard"></div>
+      </div>
+      <div id="mPlayerBtns" class="player-btns"></div>
+      <div class="btn-row wrap">
+        <button class="btn" id="btnMPause">⏸ 一時停止</button>
+        <button class="btn" id="btnMRepeat">🔁 もう一回</button>
+        <button class="btn" id="btnMNext">⏭ 取り手なしで次へ</button>
+        <button class="btn" id="btnMUndo">↩ 取り消し</button>
+        <button class="btn btn-danger" id="btnMEnd">終了してレポート</button>
+      </div>
+      <div id="mLog" class="mini-list"></div>
+    </div>
+
+    <!-- レポート -->
+    <div id="matchReport" hidden></div>
+  </section>
+
+  <!-- ===================== 設定 ===================== -->
+  <section id="view-settings" class="view" hidden>
+    <div class="card">
+      <h2 class="mincho">読み上げの声</h2>
+      <div class="form-grid">
+        <label>声
+          <select id="sVoice"></select>
+        </label>
+        <p class="hint" id="voiceAdvice"></p>
+        <label>速さ <b id="sRateVal"></b>
+          <input type="range" id="sRate" min="0.6" max="1.3" step="0.05">
+        </label>
+        <label>高さ <b id="sPitchVal"></b>
+          <input type="range" id="sPitch" min="0.7" max="1.3" step="0.05">
+        </label>
+        <label>句の終わりをのばす（読手風）
+          <select id="sNobashi">
+            <option value="0">のばさない</option>
+            <option value="1">結びだけのばす</option>
+            <option value="2">各句の終わりをのばす</option>
+          </select>
+        </label>
+        <label>句のつなぎ方
+          <select id="sPhrase">
+            <option value="join">自然につなげて読む</option>
+            <option value="split">句ごとに間をとる</option>
+          </select>
+        </label>
+        <label>上の句と下の句の間 <b id="sGapVal"></b>
+          <input type="range" id="sGap" min="0.5" max="4" step="0.5">
+        </label>
+        <button class="btn" id="btnVoiceTest">🔊 試しに読む（秋の田の…）</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="mincho">練習</h2>
+      <div class="form-grid">
+        <label>1日に増やす新しい札
+          <select id="sNew">
+            <option value="3">3首</option>
+            <option value="5">5首</option>
+            <option value="8">8首</option>
+            <option value="10">10首</option>
+          </select>
+        </label>
+        <label>新しい札の順番
+          <select id="sNewOrder">
+            <option value="kimari">決まり字の短い順（むすめふさほせ→）</option>
+            <option value="number">番号順</option>
+            <option value="random">ランダム</option>
+          </select>
+        </label>
+        <label>思い出す時間 <b id="sThinkVal"></b>
+          <input type="range" id="sThink" min="2" max="15" step="1">
+        </label>
+        <label class="chk"><input type="checkbox" id="sShowKami" checked> 上の句の文字も表示する</label>
+        <label class="chk"><input type="checkbox" id="sAutoSpeak" checked> 練習中に自動で読み上げる</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="mincho">データ</h2>
+      <p class="hint">記録はこのブラウザの中だけに保存されます。</p>
+      <button class="btn btn-danger" id="btnReset">暗記の記録をすべて消す</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-go="home" class="active"><span>🏠</span>ホーム</button>
+  <button data-go="list"><span>📖</span>暗記帳</button>
+  <button data-go="match"><span>🎴</span>対局</button>
+  <button data-go="settings"><span>⚙</span>設定</button>
+</nav>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+// 小倉百人一首 全100首
+// [番号, 歌人, 漢字表記(5句), 歴史的仮名遣い(5句・取り札表記), 読み(5句・発音どおり), 決まり字(発音)]
+// 読み: 競技かるたの読み方に合わせ、は行転呼（は→わ 等）、ゐ・ゑ・を→い・え・お、
+//       ぢ・づ→じ・ず、てふ→ちょう、けふ→きょう、助動詞「む」→「ん」で表記している。
+//       音声合成にはこの「読み」だけを渡すので、漢字の読み間違いは起こらない。
+const POEMS_RAW = [
+[1,"天智天皇","秋の田の かりほの庵の 苫をあらみ わが衣手は 露にぬれつつ","あきのたの かりほのいほの とまをあらみ わがころもでは つゆにぬれつつ","あきのたの かりおのいおの とまをあらみ わがころもでわ つゆにぬれつつ","あきの"],
+[2,"持統天皇","春すぎて 夏来にけらし 白妙の 衣ほすてふ 天の香具山","はるすぎて なつきにけらし しろたへの ころもほすてふ あまのかぐやま","はるすぎて なつきにけらし しろたえの ころもほすちょう あまのかぐやま","はるす"],
+[3,"柿本人麻呂","あしびきの 山鳥の尾の しだり尾の ながながし夜を ひとりかも寝む","あしびきの やまどりのをの しだりをの ながながしよを ひとりかもねむ","あしびきの やまどりのおの しだりおの ながながしよを ひとりかもねん","あし"],
+[4,"山部赤人","田子の浦に うち出でてみれば 白妙の 富士の高嶺に 雪は降りつつ","たごのうらに うちいでてみれば しろたへの ふじのたかねに ゆきはふりつつ","たごのうらに うちいでてみれば しろたえの ふじのたかねに ゆきわふりつつ","たご"],
+[5,"猿丸大夫","奥山に 紅葉踏み分け 鳴く鹿の 声聞く時ぞ 秋は悲しき","おくやまに もみぢふみわけ なくしかの こゑきくときぞ あきはかなしき","おくやまに もみじふみわけ なくしかの こえきくときぞ あきわかなしき","おく"],
+[6,"中納言家持","かささぎの 渡せる橋に 置く霜の 白きを見れば 夜ぞ更けにける","かささぎの わたせるはしに おくしもの しろきをみれば よぞふけにける","かささぎの わたせるはしに おくしもの しろきをみれば よぞふけにける","かさ"],
+[7,"安倍仲麿","天の原 ふりさけ見れば 春日なる 三笠の山に 出でし月かも","あまのはら ふりさけみれば かすがなる みかさのやまに いでしつきかも","あまのはら ふりさけみれば かすがなる みかさのやまに いでしつきかも","あまの"],
+[8,"喜撰法師","わが庵は 都のたつみ しかぞ住む 世をうぢ山と 人はいふなり","わがいほは みやこのたつみ しかぞすむ よをうぢやまと ひとはいふなり","わがいおわ みやこのたつみ しかぞすむ よをうじやまと ひとわいうなり","わがい"],
+[9,"小野小町","花の色は 移りにけりな いたづらに わが身世にふる ながめせしまに","はなのいろは うつりにけりな いたづらに わがみよにふる ながめせしまに","はなのいろわ うつりにけりな いたずらに わがみよにふる ながめせしまに","はなの"],
+[10,"蝉丸","これやこの 行くも帰るも 別れては 知るも知らぬも 逢坂の関","これやこの ゆくもかへるも わかれては しるもしらぬも あふさかのせき","これやこの ゆくもかえるも わかれてわ しるもしらぬも おうさかのせき","これ"],
+[11,"参議篁","わたの原 八十島かけて 漕ぎ出でぬと 人には告げよ 海人の釣舟","わたのはら やそしまかけて こぎいでぬと ひとにはつげよ あまのつりぶね","わたのはら やそしまかけて こぎいでぬと ひとにわつげよ あまのつりぶね","わたのはらや"],
+[12,"僧正遍昭","天つ風 雲の通ひ路 吹き閉ぢよ 乙女の姿 しばしとどめむ","あまつかぜ くものかよひぢ ふきとぢよ をとめのすがた しばしとどめむ","あまつかぜ くものかよいじ ふきとじよ おとめのすがた しばしとどめん","あまつ"],
+[13,"陽成院","筑波嶺の 峰より落つる みなの川 恋ぞ積もりて 淵となりぬる","つくばねの みねよりおつる みなのがは こひぞつもりて ふちとなりぬる","つくばねの みねよりおつる みなのがわ こいぞつもりて ふちとなりぬる","つく"],
+[14,"河原左大臣","陸奥の しのぶもぢずり 誰ゆゑに 乱れそめにし 我ならなくに","みちのくの しのぶもぢずり たれゆゑに みだれそめにし われならなくに","みちのくの しのぶもじずり たれゆえに みだれそめにし われならなくに","みち"],
+[15,"光孝天皇","君がため 春の野に出でて 若菜摘む わが衣手に 雪は降りつつ","きみがため はるののにいでて わかなつむ わがころもでに ゆきはふりつつ","きみがため はるののにいでて わかなつむ わがころもでに ゆきわふりつつ","きみがためは"],
+[16,"中納言行平","立ち別れ いなばの山の 峰に生ふる まつとし聞かば 今帰り来む","たちわかれ いなばのやまの みねにおふる まつとしきかば いまかへりこむ","たちわかれ いなばのやまの みねにおうる まつとしきかば いまかえりこん","たち"],
+[17,"在原業平朝臣","ちはやぶる 神代も聞かず 竜田川 からくれなゐに 水くくるとは","ちはやぶる かみよもきかず たつたがは からくれなゐに みづくくるとは","ちはやぶる かみよもきかず たつたがわ からくれないに みずくくるとわ","ちは"],
+[18,"藤原敏行朝臣","住の江の 岸に寄る波 よるさへや 夢の通ひ路 人目よくらむ","すみのえの きしによるなみ よるさへや ゆめのかよひぢ ひとめよくらむ","すみのえの きしによるなみ よるさえや ゆめのかよいじ ひとめよくらん","す"],
+[19,"伊勢","難波潟 短き蘆の ふしの間も 逢はでこの世を 過ぐしてよとや","なにはがた みじかきあしの ふしのまも あはでこのよを すぐしてよとや","なにわがた みじかきあしの ふしのまも あわでこのよを すぐしてよとや","なにわが"],
+[20,"元良親王","わびぬれば 今はた同じ 難波なる みをつくしても 逢はむとぞ思ふ","わびぬれば いまはたおなじ なにはなる みをつくしても あはむとぞおもふ","わびぬれば いまはたおなじ なにわなる みをつくしても あわんとぞおもう","わび"],
+[21,"素性法師","今来むと 言ひしばかりに 長月の 有明の月を 待ち出でつるかな","いまこむと いひしばかりに ながつきの ありあけのつきを まちいでつるかな","いまこんと いいしばかりに ながつきの ありあけのつきを まちいでつるかな","いまこ"],
+[22,"文屋康秀","吹くからに 秋の草木の しをるれば むべ山風を 嵐といふらむ","ふくからに あきのくさきの しをるれば むべやまかぜを あらしといふらむ","ふくからに あきのくさきの しおるれば むべやまかぜを あらしというらん","ふ"],
+[23,"大江千里","月見れば 千々にものこそ 悲しけれ わが身一つの 秋にはあらねど","つきみれば ちぢにものこそ かなしけれ わがみひとつの あきにはあらねど","つきみれば ちじにものこそ かなしけれ わがみひとつの あきにわあらねど","つき"],
+[24,"菅家","このたびは 幣も取りあへず 手向山 紅葉の錦 神のまにまに","このたびは ぬさもとりあへず たむけやま もみぢのにしき かみのまにまに","このたびわ ぬさもとりあえず たむけやま もみじのにしき かみのまにまに","この"],
+[25,"三条右大臣","名にし負はば 逢坂山の さねかづら 人に知られで くるよしもがな","なにしおはば あふさかやまの さねかづら ひとにしられで くるよしもがな","なにしおわば おうさかやまの さねかずら ひとにしられで くるよしもがな","なにし"],
+[26,"貞信公","小倉山 峰のもみぢ葉 心あらば 今ひとたびの みゆき待たなむ","をぐらやま みねのもみぢば こころあらば いまひとたびの みゆきまたなむ","おぐらやま みねのもみじば こころあらば いまひとたびの みゆきまたなん","おぐ"],
+[27,"中納言兼輔","みかの原 わきて流るる 泉川 いつ見きとてか 恋しかるらむ","みかのはら わきてながるる いづみがは いつみきとてか こひしかるらむ","みかのはら わきてながるる いずみがわ いつみきとてか こいしかるらん","みかの"],
+[28,"源宗于朝臣","山里は 冬ぞ寂しさ まさりける 人目も草も かれぬと思へば","やまざとは ふゆぞさびしさ まさりける ひとめもくさも かれぬとおもへば","やまざとわ ふゆぞさびしさ まさりける ひとめもくさも かれぬとおもえば","やまざ"],
+[29,"凡河内躬恒","心あてに 折らばや折らむ 初霜の 置きまどはせる 白菊の花","こころあてに をらばやをらむ はつしもの おきまどはせる しらぎくのはな","こころあてに おらばやおらん はつしもの おきまどわせる しらぎくのはな","こころあ"],
+[30,"壬生忠岑","有明の つれなく見えし 別れより 暁ばかり 憂きものはなし","ありあけの つれなくみえし わかれより あかつきばかり うきものはなし","ありあけの つれなくみえし わかれより あかつきばかり うきものわなし","ありあ"],
+[31,"坂上是則","朝ぼらけ 有明の月と 見るまでに 吉野の里に 降れる白雪","あさぼらけ ありあけのつきと みるまでに よしののさとに ふれるしらゆき","あさぼらけ ありあけのつきと みるまでに よしののさとに ふれるしらゆき","あさぼらけあ"],
+[32,"春道列樹","山川に 風のかけたる しがらみは 流れもあへぬ 紅葉なりけり","やまがはに かぜのかけたる しがらみは ながれもあへぬ もみぢなりけり","やまがわに かぜのかけたる しがらみわ ながれもあえぬ もみじなりけり","やまが"],
+[33,"紀友則","ひさかたの 光のどけき 春の日に しづ心なく 花の散るらむ","ひさかたの ひかりのどけき はるのひに しづごころなく はなのちるらむ","ひさかたの ひかりのどけき はるのひに しずごころなく はなのちるらん","ひさ"],
+[34,"藤原興風","誰をかも 知る人にせむ 高砂の 松も昔の 友ならなくに","たれをかも しるひとにせむ たかさごの まつもむかしの ともならなくに","たれをかも しるひとにせん たかさごの まつもむかしの ともならなくに","たれ"],
+[35,"紀貫之","人はいさ 心も知らず ふるさとは 花ぞ昔の 香ににほひける","ひとはいさ こころもしらず ふるさとは はなぞむかしの かににほひける","ひとわいさ こころもしらず ふるさとわ はなぞむかしの かににおいける","ひとわ"],
+[36,"清原深養父","夏の夜は まだ宵ながら 明けぬるを 雲のいづこに 月宿るらむ","なつのよは まだよひながら あけぬるを くものいづこに つきやどるらむ","なつのよわ まだよいながら あけぬるを くものいずこに つきやどるらん","なつ"],
+[37,"文屋朝康","白露に 風の吹きしく 秋の野は つらぬきとめぬ 玉ぞ散りける","しらつゆに かぜのふきしく あきののは つらぬきとめぬ たまぞちりける","しらつゆに かぜのふきしく あきののわ つらぬきとめぬ たまぞちりける","しら"],
+[38,"右近","忘らるる 身をば思はず 誓ひてし 人の命の 惜しくもあるかな","わすらるる みをばおもはず ちかひてし ひとのいのちの をしくもあるかな","わすらるる みをばおもわず ちかいてし ひとのいのちの おしくもあるかな","わすら"],
+[39,"参議等","浅茅生の 小野の篠原 忍ぶれど あまりてなどか 人の恋しき","あさぢふの をののしのはら しのぶれど あまりてなどか ひとのこひしき","あさじうの おののしのはら しのぶれど あまりてなどか ひとのこいしき","あさじ"],
+[40,"平兼盛","忍ぶれど 色に出でにけり わが恋は ものや思ふと 人の問ふまで","しのぶれど いろにいでにけり わがこひは ものやおもふと ひとのとふまで","しのぶれど いろにいでにけり わがこいわ ものやおもうと ひとのとうまで","しの"],
+[41,"壬生忠見","恋すてふ わが名はまだき 立ちにけり 人知れずこそ 思ひそめしか","こひすてふ わがなはまだき たちにけり ひとしれずこそ おもひそめしか","こいすちょう わがなわまだき たちにけり ひとしれずこそ おもいそめしか","こい"],
+[42,"清原元輔","契りきな かたみに袖を しぼりつつ 末の松山 波越さじとは","ちぎりきな かたみにそでを しぼりつつ すゑのまつやま なみこさじとは","ちぎりきな かたみにそでを しぼりつつ すえのまつやま なみこさじとわ","ちぎりき"],
+[43,"権中納言敦忠","逢ひ見ての 後の心に くらぶれば 昔はものを 思はざりけり","あひみての のちのこころに くらぶれば むかしはものを おもはざりけり","あいみての のちのこころに くらぶれば むかしわものを おもわざりけり","あい"],
+[44,"中納言朝忠","逢ふことの 絶えてしなくは なかなかに 人をも身をも 恨みざらまし","あふことの たえてしなくは なかなかに ひとをもみをも うらみざらまし","おうことの たえてしなくわ なかなかに ひとをもみをも うらみざらまし","おうこ"],
+[45,"謙徳公","あはれとも いふべき人は 思ほえで 身のいたづらに なりぬべきかな","あはれとも いふべきひとは おもほえで みのいたづらに なりぬべきかな","あわれとも いうべきひとわ おもおえで みのいたずらに なりぬべきかな","あわれ"],
+[46,"曾禰好忠","由良の門を 渡る舟人 かぢを絶え 行方も知らぬ 恋の道かな","ゆらのとを わたるふなびと かぢをたえ ゆくへもしらぬ こひのみちかな","ゆらのとを わたるふなびと かじをたえ ゆくえもしらぬ こいのみちかな","ゆら"],
+[47,"恵慶法師","八重葎 茂れる宿の さびしきに 人こそ見えね 秋は来にけり","やへむぐら しげれるやどの さびしきに ひとこそみえね あきはきにけり","やえむぐら しげれるやどの さびしきに ひとこそみえね あきわきにけり","やえ"],
+[48,"源重之","風をいたみ 岩打つ波の おのれのみ くだけてものを 思ふころかな","かぜをいたみ いはうつなみの おのれのみ くだけてものを おもふころかな","かぜをいたみ いわうつなみの おのれのみ くだけてものを おもうころかな","かぜを"],
+[49,"大中臣能宣朝臣","みかきもり 衛士のたく火の 夜は燃え 昼は消えつつ ものをこそ思へ","みかきもり ゑじのたくひの よるはもえ ひるはきえつつ ものをこそおもへ","みかきもり えじのたくひの よるわもえ ひるわきえつつ ものをこそおもえ","みかき"],
+[50,"藤原義孝","君がため 惜しからざりし 命さへ 長くもがなと 思ひけるかな","きみがため をしからざりし いのちさへ ながくもがなと おもひけるかな","きみがため おしからざりし いのちさえ ながくもがなと おもいけるかな","きみがためお"],
+[51,"藤原実方朝臣","かくとだに えやはいぶきの さしも草 さしも知らじな 燃ゆる思ひを","かくとだに えやはいぶきの さしもぐさ さしもしらじな もゆるおもひを","かくとだに えやわいぶきの さしもぐさ さしもしらじな もゆるおもいを","かく"],
+[52,"藤原道信朝臣","明けぬれば 暮るるものとは 知りながら なほ恨めしき 朝ぼらけかな","あけぬれば くるるものとは しりながら なほうらめしき あさぼらけかな","あけぬれば くるるものとわ しりながら なおうらめしき あさぼらけかな","あけ"],
+[53,"右大将道綱母","嘆きつつ ひとり寝る夜の 明くる間は いかに久しき ものとかは知る","なげきつつ ひとりぬるよの あくるまは いかにひさしき ものとかはしる","なげきつつ ひとりぬるよの あくるまわ いかにひさしき ものとかわしる","なげき"],
+[54,"儀同三司母","忘れじの 行く末までは かたければ 今日を限りの 命ともがな","わすれじの ゆくすゑまでは かたければ けふをかぎりの いのちともがな","わすれじの ゆくすえまでわ かたければ きょうをかぎりの いのちともがな","わすれ"],
+[55,"大納言公任","滝の音は 絶えて久しく なりぬれど 名こそ流れて なほ聞こえけれ","たきのおとは たえてひさしく なりぬれど なこそながれて なほきこえけれ","たきのおとわ たえてひさしく なりぬれど なこそながれて なおきこえけれ","たき"],
+[56,"和泉式部","あらざらむ この世のほかの 思ひ出に 今ひとたびの 逢ふこともがな","あらざらむ このよのほかの おもひでに いまひとたびの あふこともがな","あらざらん このよのほかの おもいでに いまひとたびの おうこともがな","あらざ"],
+[57,"紫式部","めぐり逢ひて 見しやそれとも 分かぬ間に 雲隠れにし 夜半の月かな","めぐりあひて みしやそれとも わかぬまに くもがくれにし よはのつきかな","めぐりあいて みしやそれとも わかぬまに くもがくれにし よわのつきかな","め"],
+[58,"大弐三位","有馬山 猪名の笹原 風吹けば いでそよ人を 忘れやはする","ありまやま ゐなのささはら かぜふけば いでそよひとを わすれやはする","ありまやま いなのささはら かぜふけば いでそよひとを わすれやわする","ありま"],
+[59,"赤染衛門","やすらはで 寝なましものを 小夜更けて かたぶくまでの 月を見しかな","やすらはで ねなましものを さよふけて かたぶくまでの つきをみしかな","やすらわで ねなましものを さよふけて かたぶくまでの つきをみしかな","やす"],
+[60,"小式部内侍","大江山 いく野の道の 遠ければ まだふみもみず 天の橋立","おほえやま いくののみちの とほければ まだふみもみず あまのはしだて","おおえやま いくののみちの とおければ まだふみもみず あまのはしだて","おおえ"],
+[61,"伊勢大輔","いにしへの 奈良の都の 八重桜 今日九重に 匂ひぬるかな","いにしへの ならのみやこの やへざくら けふここのへに にほひぬるかな","いにしえの ならのみやこの やえざくら きょうここのえに においぬるかな","いに"],
+[62,"清少納言","夜をこめて 鳥のそら音は はかるとも よに逢坂の 関は許さじ","よをこめて とりのそらねは はかるとも よにあふさかの せきはゆるさじ","よをこめて とりのそらねわ はかるとも よにおうさかの せきわゆるさじ","よを"],
+[63,"左京大夫道雅","今はただ 思ひ絶えなむ とばかりを 人づてならで 言ふよしもがな","いまはただ おもひたえなむ とばかりを ひとづてならで いふよしもがな","いまわただ おもいたえなん とばかりを ひとずてならで いうよしもがな","いまわ"],
+[64,"権中納言定頼","朝ぼらけ 宇治の川霧 たえだえに あらはれわたる 瀬々の網代木","あさぼらけ うぢのかはぎり たえだえに あらはれわたる せぜのあじろぎ","あさぼらけ うじのかわぎり たえだえに あらわれわたる せぜのあじろぎ","あさぼらけう"],
+[65,"相模","恨みわび 干さぬ袖だに あるものを 恋に朽ちなむ 名こそ惜しけれ","うらみわび ほさぬそでだに あるものを こひにくちなむ なこそをしけれ","うらみわび ほさぬそでだに あるものを こいにくちなん なこそおしけれ","うら"],
+[66,"大僧正行尊","もろともに あはれと思へ 山桜 花よりほかに 知る人もなし","もろともに あはれとおもへ やまざくら はなよりほかに しるひともなし","もろともに あわれとおもえ やまざくら はなよりほかに しるひともなし","もろ"],
+[67,"周防内侍","春の夜の 夢ばかりなる 手枕に かひなく立たむ 名こそ惜しけれ","はるのよの ゆめばかりなる たまくらに かひなくたたむ なこそをしけれ","はるのよの ゆめばかりなる たまくらに かいなくたたん なこそおしけれ","はるの"],
+[68,"三条院","心にも あらでうき世に ながらへば 恋しかるべき 夜半の月かな","こころにも あらでうきよに ながらへば こひしかるべき よはのつきかな","こころにも あらでうきよに ながらえば こいしかるべき よわのつきかな","こころに"],
+[69,"能因法師","嵐吹く 三室の山の もみぢ葉は 竜田の川の 錦なりけり","あらしふく みむろのやまの もみぢばは たつたのかはの にしきなりけり","あらしふく みむろのやまの もみじばわ たつたのかわの にしきなりけり","あらし"],
+[70,"良暹法師","さびしさに 宿を立ち出でて ながむれば いづこも同じ 秋の夕暮れ","さびしさに やどをたちいでて ながむれば いづこもおなじ あきのゆふぐれ","さびしさに やどをたちいでて ながむれば いずこもおなじ あきのゆうぐれ","さ"],
+[71,"大納言経信","夕されば 門田の稲葉 おとづれて 蘆のまろやに 秋風ぞ吹く","ゆふされば かどたのいなば おとづれて あしのまろやに あきかぜぞふく","ゆうされば かどたのいなば おとずれて あしのまろやに あきかぜぞふく","ゆう"],
+[72,"祐子内親王家紀伊","音に聞く 高師の浜の あだ波は かけじや袖の ぬれもこそすれ","おとにきく たかしのはまの あだなみは かけじやそでの ぬれもこそすれ","おとにきく たかしのはまの あだなみわ かけじやそでの ぬれもこそすれ","おと"],
+[73,"前中納言匡房","高砂の 尾の上の桜 咲きにけり 外山の霞 立たずもあらなむ","たかさごの をのへのさくら さきにけり とやまのかすみ たたずもあらなむ","たかさごの おのえのさくら さきにけり とやまのかすみ たたずもあらなん","たか"],
+[74,"源俊頼朝臣","憂かりける 人を初瀬の 山おろしよ はげしかれとは 祈らぬものを","うかりける ひとをはつせの やまおろしよ はげしかれとは いのらぬものを","うかりける ひとをはつせの やまおろしよ はげしかれとわ いのらぬものを","うか"],
+[75,"藤原基俊","契りおきし させもが露を 命にて あはれ今年の 秋もいぬめり","ちぎりおきし させもがつゆを いのちにて あはれことしの あきもいぬめり","ちぎりおきし させもがつゆを いのちにて あわれことしの あきもいぬめり","ちぎりお"],
+[76,"法性寺入道前関白太政大臣","わたの原 漕ぎ出でて見れば ひさかたの 雲居にまがふ 沖つ白波","わたのはら こぎいでてみれば ひさかたの くもゐにまがふ おきつしらなみ","わたのはら こぎいでてみれば ひさかたの くもいにまごう おきつしらなみ","わたのはらこ"],
+[77,"崇徳院","瀬をはやみ 岩にせかるる 滝川の われても末に 逢はむとぞ思ふ","せをはやみ いはにせかるる たきがはの われてもすゑに あはむとぞおもふ","せをはやみ いわにせかるる たきがわの われてもすえに あわんとぞおもう","せ"],
+[78,"源兼昌","淡路島 かよふ千鳥の 鳴く声に 幾夜寝覚めぬ 須磨の関守","あはぢしま かよふちどりの なくこゑに いくよねざめぬ すまのせきもり","あわじしま かようちどりの なくこえに いくよねざめぬ すまのせきもり","あわじ"],
+[79,"左京大夫顕輔","秋風に たなびく雲の 絶え間より もれ出づる月の 影のさやけさ","あきかぜに たなびくくもの たえまより もれいづるつきの かげのさやけさ","あきかぜに たなびくくもの たえまより もれいずるつきの かげのさやけさ","あきか"],
+[80,"待賢門院堀河","長からむ 心も知らず 黒髪の 乱れて今朝は ものをこそ思へ","ながからむ こころもしらず くろかみの みだれてけさは ものをこそおもへ","ながからん こころもしらず くろかみの みだれてけさわ ものをこそおもえ","ながか"],
+[81,"後徳大寺左大臣","ほととぎす 鳴きつる方を 眺むれば ただ有明の 月ぞ残れる","ほととぎす なきつるかたを ながむれば ただありあけの つきぞのこれる","ほととぎす なきつるかたを ながむれば ただありあけの つきぞのこれる","ほ"],
+[82,"道因法師","思ひわび さても命は あるものを 憂きに堪へぬは 涙なりけり","おもひわび さてもいのちは あるものを うきにたへぬは なみだなりけり","おもいわび さてもいのちわ あるものを うきにたえぬわ なみだなりけり","おも"],
+[83,"皇太后宮大夫俊成","世の中よ 道こそなけれ 思ひ入る 山の奥にも 鹿ぞ鳴くなる","よのなかよ みちこそなけれ おもひいる やまのおくにも しかぞなくなる","よのなかよ みちこそなけれ おもいいる やまのおくにも しかぞなくなる","よのなかよ"],
+[84,"藤原清輔朝臣","ながらへば またこのごろや しのばれむ 憂しと見し世ぞ 今は恋しき","ながらへば またこのごろや しのばれむ うしとみしよぞ いまはこひしき","ながらえば またこのごろや しのばれん うしとみしよぞ いまわこいしき","ながら"],
+[85,"俊恵法師","夜もすがら もの思ふころは 明けやらで 閨のひまさへ つれなかりけり","よもすがら ものおもふころは あけやらで ねやのひまさへ つれなかりけり","よもすがら ものおもうころわ あけやらで ねやのひまさえ つれなかりけり","よも"],
+[86,"西行法師","嘆けとて 月やはものを 思はする かこち顔なる わが涙かな","なげけとて つきやはものを おもはする かこちがほなる わがなみだかな","なげけとて つきやわものを おもわする かこちがおなる わがなみだかな","なげけ"],
+[87,"寂蓮法師","村雨の 露もまだ干ぬ 槙の葉に 霧立ちのぼる 秋の夕暮れ","むらさめの つゆもまだひぬ まきのはに きりたちのぼる あきのゆふぐれ","むらさめの つゆもまだひぬ まきのはに きりたちのぼる あきのゆうぐれ","む"],
+[88,"皇嘉門院別当","難波江の 蘆のかりねの ひとよゆゑ みをつくしてや 恋ひわたるべき","なにはえの あしのかりねの ひとよゆゑ みをつくしてや こひわたるべき","なにわえの あしのかりねの ひとよゆえ みをつくしてや こいわたるべき","なにわえ"],
+[89,"式子内親王","玉の緒よ 絶えなば絶えね ながらへば 忍ぶることの 弱りもぞする","たまのをよ たえなばたえね ながらへば しのぶることの よわりもぞする","たまのおよ たえなばたえね ながらえば しのぶることの よわりもぞする","たま"],
+[90,"殷富門院大輔","見せばやな 雄島の海人の 袖だにも 濡れにぞ濡れし 色は変はらず","みせばやな をじまのあまの そでだにも ぬれにぞぬれし いろはかはらず","みせばやな おじまのあまの そでだにも ぬれにぞぬれし いろわかわらず","みせ"],
+[91,"後京極摂政前太政大臣","きりぎりす 鳴くや霜夜の さむしろに 衣かたしき ひとりかも寝む","きりぎりす なくやしもよの さむしろに ころもかたしき ひとりかもねむ","きりぎりす なくやしもよの さむしろに ころもかたしき ひとりかもねん","きり"],
+[92,"二条院讃岐","わが袖は 潮干に見えぬ 沖の石の 人こそ知らね 乾く間もなし","わがそでは しほひにみえぬ おきのいしの ひとこそしらね かわくまもなし","わがそでわ しおひにみえぬ おきのいしの ひとこそしらね かわくまもなし","わがそ"],
+[93,"鎌倉右大臣","世の中は 常にもがもな 渚漕ぐ 海人の小舟の 綱手かなしも","よのなかは つねにもがもな なぎさこぐ あまのをぶねの つなでかなしも","よのなかわ つねにもがもな なぎさこぐ あまのおぶねの つなでかなしも","よのなかわ"],
+[94,"参議雅経","み吉野の 山の秋風 小夜更けて ふるさと寒く 衣打つなり","みよしのの やまのあきかぜ さよふけて ふるさとさむく ころもうつなり","みよしのの やまのあきかぜ さよふけて ふるさとさむく ころもうつなり","みよ"],
+[95,"前大僧正慈円","おほけなく うき世の民に おほふかな わが立つ杣に 墨染の袖","おほけなく うきよのたみに おほふかな わがたつそまに すみぞめのそで","おおけなく うきよのたみに おおうかな わがたつそまに すみぞめのそで","おおけ"],
+[96,"入道前太政大臣","花さそふ 嵐の庭の 雪ならで ふりゆくものは わが身なりけり","はなさそふ あらしのにはの ゆきならで ふりゆくものは わがみなりけり","はなさそう あらしのにわの ゆきならで ふりゆくものわ わがみなりけり","はなさ"],
+[97,"権中納言定家","来ぬ人を 松帆の浦の 夕なぎに 焼くや藻塩の 身もこがれつつ","こぬひとを まつほのうらの ゆふなぎに やくやもしほの みもこがれつつ","こぬひとを まつおのうらの ゆうなぎに やくやもしおの みもこがれつつ","こぬ"],
+[98,"従二位家隆","風そよぐ ならの小川の 夕暮れは みそぎぞ夏の しるしなりける","かぜそよぐ ならのをがはの ゆふぐれは みそぎぞなつの しるしなりける","かぜそよぐ ならのおがわの ゆうぐれわ みそぎぞなつの しるしなりける","かぜそ"],
+[99,"後鳥羽院","人もをし 人も恨めし あぢきなく 世を思ふゆゑに もの思ふ身は","ひともをし ひともうらめし あぢきなく よをおもふゆゑに ものおもふみは","ひともおし ひともうらめし あじきなく よをおもうゆえに ものおもうみわ","ひとも"],
+[100,"順徳院","ももしきや 古き軒端の しのぶにも なほあまりある 昔なりけり","ももしきや ふるきのきばの しのぶにも なほあまりある むかしなりけり","ももしきや ふるきのきばの しのぶにも なおあまりある むかしなりけり","もも"]
+];
+
+// 序歌（競技かるたで最初に読む歌。札はない）
+const JOKA = {
+  kanji: "難波津に 咲くやこの花 冬ごもり 今を春べと 咲くやこの花".split(" "),
+  yomi: "なにわずに さくやこのはな ふゆごもり いまをはるべと さくやこのはな".split(" ")
+};
+
+const POEMS = POEMS_RAW.map(([id, poet, kanji, kana, yomi, kimariji]) => {
+  const k = kanji.split(" "), h = kana.split(" "), y = yomi.split(" ");
+  return {
+    id, poet, kimariji,
+    kami: k.slice(0, 3), shimo: k.slice(3),
+    kamiKana: h.slice(0, 3), shimoKana: h.slice(3),
+    kamiYomi: y.slice(0, 3), shimoYomi: y.slice(3)
+  };
+});
+const POEM_BY_ID = Object.fromEntries(POEMS.map(p => [p.id, p]));
+
+</script>
+<script>
+// =====================================================================
+// 読み上げ（音声合成）と聞き取り（音声認識）
+// =====================================================================
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_MOBILE = IS_ANDROID || IS_IOS;
+
+// ---------------- 読み上げ ----------------
+const Speaker = {
+  supported: 'speechSynthesis' in window,
+  voices: [],
+  voice: null,
+  gen: 0,            // cancel() のたびに増える。古い読み上げを無効にする
+  speaking: false,
+  lastEnd: 0,        // 最後に読み終わった時刻（読み上げ音声を命令と取り違えないため）
+  onVoicesChanged: null,
+
+  init() {
+    if (!this.supported) return;
+    const load = () => {
+      this.voices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang) || /Japanese|日本語/.test(v.name));
+      this.applyVoice(Store.settings.voiceURI);
+      if (this.onVoicesChanged) this.onVoicesChanged();
+    };
+    load();
+    speechSynthesis.addEventListener?.('voiceschanged', load);
+    if (!speechSynthesis.addEventListener) speechSynthesis.onvoiceschanged = load;
+    // 一部のブラウザでは最初の読み上げ前にボタンが必要なので、最初のタップで読み上げを使えるようにする
+    const unlock = () => {
+      document.removeEventListener('pointerdown', unlock, true);
+      document.removeEventListener('keydown', unlock, true);
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch (e) {}
+      Chime.unlock();
+    };
+    document.addEventListener('pointerdown', unlock, true);
+    document.addEventListener('keydown', unlock, true);
+  },
+
+  // 人の声に近い順に点数をつける（ニューラル音声を優先）
+  score(v) {
+    const n = v.name;
+    if (/Natural/i.test(n)) return 100;                 // Edge: Microsoft Nanami / Keita Online (Natural)
+    if (/Google/i.test(n)) return 80;                   // Chrome: Google 日本語
+    if (/(Kyoko|O-ren|Otoya|Hattori).*(Enhanced|Premium|拡張|高品質)/i.test(n)) return 85; // iPhone / Mac の高品質音声
+    if (/Kyoko|O-ren|Otoya|Hattori/i.test(n)) return 70; // iPhone / Mac
+    if (/Online/i.test(n)) return 60;
+    if (/Nanami|Keita|Aoi|Daichi|Mayu|Naoki|Shiori/i.test(n)) return 50;
+    if (/Haruka|Ayumi|Ichiro|Sayaka/i.test(n)) return 20; // Windows 旧来の音声（機械的）
+    if (IS_ANDROID) return 75;                          // Android の音声（Google の音声エンジン）
+    return 30;
+  },
+  bestVoice() {
+    return [...this.voices].sort((a, b) => this.score(b) - this.score(a))[0] || null;
+  },
+  applyVoice(uri) {
+    this.voice = (uri && this.voices.find(v => v.voiceURI === uri)) || this.bestVoice();
+  },
+  isRobotic() { return !this.voice || this.score(this.voice) <= 30; },
+
+  cancel() {
+    this.gen++;
+    this.speaking = false;
+    if (this.supported) speechSynthesis.cancel();
+  },
+
+  // 1つの文を読む。読み終わり（または中断）で resolve。中断なら false
+  speakOne(text, gen) {
+    return new Promise(resolve => {
+      if (!this.supported || gen !== this.gen) return resolve(false);
+      const s = Store.settings;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      if (this.voice) u.voice = this.voice;
+      u.rate = s.rate;
+      u.pitch = s.pitch;
+      let done = false;
+      const finish = ok => { if (done) return; done = true; clearTimeout(dog); this.lastEnd = Date.now(); resolve(ok && gen === this.gen); };
+      u.onend = () => finish(true);
+      u.onerror = () => finish(false);
+      // 環境によって onend が来ないことがあるので見張る
+      const dog = setTimeout(() => finish(true), 3000 + text.length * 420 / s.rate);
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    });
+  },
+
+  // 複数の文を順に読む。[{text, pause}] pause=読み終わった後の間(ms)
+  async speakSeq(parts) {
+    const gen = this.gen;
+    this.speaking = true;
+    for (const p of parts) {
+      const ok = await this.speakOne(p.text, gen);
+      if (!ok || gen !== this.gen) { if (gen === this.gen) this.speaking = false; return false; }
+      if (p.pause) await sleep(p.pause);
+      if (gen !== this.gen) return false;
+    }
+    this.speaking = false;
+    return true;
+  },
+
+  // 句の配列を読手風の文にする
+  buildParts(phrases) {
+    const s = Store.settings;
+    const nob = +s.nobashi;
+    const items = phrases.map((p, i) => {
+      const last = i === phrases.length - 1;
+      if (nob === 2) return p + (last ? 'ーーー' : 'ー');
+      if (nob === 1 && last) return p + 'ーー';
+      return p;
+    });
+    if (s.phrase === 'split') {
+      return items.map((t, i) => ({ text: t, pause: i === items.length - 1 ? 0 : 450 }));
+    }
+    return [{ text: items.join('、'), pause: 0 }];
+  },
+
+  readKami(poem) { return this.speakSeq(this.buildParts(poem.kamiYomi)); },
+  readShimo(poem) { return this.speakSeq(this.buildParts(poem.shimoYomi)); },
+  async readWhole(poem) {
+    const ok = await this.readKami(poem);
+    if (!ok) return false;
+    const gen = this.gen;
+    await sleep(Store.settings.gap * 1000);
+    if (gen !== this.gen) return false;
+    return this.readShimo(poem);
+  }
+};
+
+// ---------------- 効果音（声と混ざらない短い音） ----------------
+const Chime = {
+  ctx: null,
+  unlock() {
+    try {
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) {}
+  },
+  play(kind = 'ok') {
+    try {
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      const c = this.ctx, t = c.currentTime;
+      const notes = kind === 'ok' ? [880, 1318] : kind === 'take' ? [660, 990, 1320] : [300, 220];
+      notes.forEach((f, i) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.18, t + i * 0.09 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.25);
+        o.connect(g).connect(c.destination);
+        o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3);
+      });
+    } catch (e) { /* 音が出せない環境では何もしない */ }
+  }
+};
+
+// ---------------- 聞き取り ----------------
+const Ears = {
+  Rec: window.SpeechRecognition || window.webkitSpeechRecognition,
+  rec: null,
+  want: false,
+  running: false,
+  session: 0,
+  onText: null,   // (text, isFinal, key) => void   key は結果ごとの識別子
+  onState: null,  // (state) => void   'on' | 'off' | 'error:<code>'
+  get supported() { return !!this.Rec; },
+
+  start(onText) {
+    if (!this.supported) { this.onState?.('error:unsupported'); return false; }
+    this.onText = onText;
+    this.want = true;
+    this._spawn();
+    return true;
+  },
+  stop() {
+    this.want = false;
+    try { this.rec?.abort(); } catch (e) {}
+    this.rec = null;
+    this.running = false;
+    this.onState?.('off');
+  },
+  _spawn() {
+    if (!this.want) return;
+    const r = new this.Rec();
+    r.lang = 'ja-JP';
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 3;
+    const session = ++this.session;
+    r.onstart = () => { this.running = true; this.onState?.('on'); };
+    r.onresult = ev => {
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        const alts = [];
+        for (let a = 0; a < res.length; a++) alts.push(res[a].transcript);
+        this.onText?.(alts, res.isFinal, `${session}:${i}`);
+      }
+    };
+    r.onerror = ev => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        this.want = false;
+        this.onState?.('error:' + ev.error);
+      } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+        this.onState?.('error:' + ev.error);
+      }
+    };
+    r.onend = () => {
+      this.running = false;
+      if (this.want && this.rec === r) setTimeout(() => this._spawn(), 250);
+      else this.onState?.('off');
+    };
+    this.rec = r;
+    try { r.start(); } catch (e) { setTimeout(() => this._spawn(), 500); }
+  }
+};
+
+// ---------------- 文字の正規化と、声の命令の読み取り ----------------
+function normJa(s) {
+  return String(s || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)) // カタカナ→ひらがな
+    .replace(/[\s、。，．,.!！?？・ー〜~「」『』"'()（）]/g, '');
+}
+
+const LETTER_YOMI = {
+  a: 'えー', b: 'びー', c: 'しー', d: 'でぃー', e: 'いー', f: 'えふ', g: 'じー', h: 'えいち', i: 'あい',
+  j: 'じぇー', k: 'けー', l: 'える', m: 'えむ', n: 'えぬ', o: 'おー', p: 'ぴー', q: 'きゅー', r: 'あーる',
+  s: 'えす', t: 'てぃー', u: 'ゆー', v: 'ぶい', w: 'だぶりゅー', x: 'えっくす', y: 'わい', z: 'ぜっと'
+};
+
+// 名前と呼び名から、聞き取りで照合する表記の一覧を作る
+function buildAliases(player) {
+  const set = new Set();
+  const add = s => { const n = normJa(s).replace(/(さん|くん|ちゃん|さま|様|君)$/, ''); if (n) set.add(n); };
+  add(player.name);
+  String(player.aliases || '').split(/[,、，]/).forEach(add);
+  const latin = normJa(player.name).replace(/(さん|くん|ちゃん)$/, '');
+  if (/^[a-z]{1,4}$/.test(latin)) {
+    add([...latin].map(c => LETTER_YOMI[c]).join(''));
+    if (latin.length === 1) add(latin.toUpperCase() + 'さん');
+  }
+  return [...set].sort((a, b) => b.length - a.length);
+}
+
+const RE_TAKE = /(とった|取った|撮った|盗った|採った|とりました|取りました|とれた|取れた|げっと)/g;
+const RE_OTE = /(おてつき|お手つき|お手付き|お手付|御手付き)/g;
+const RE_CMD = [
+  ['undo', /(とりけし|取り消し|取消し|取消|まちがい|間違い|まちがえ|間違え)/],
+  ['repeat', /(もういっかい|もう一回|もう1回|もういちど|もう一度)/],
+  ['pause', /(すとっぷ|一時停止|いちじていし|ちょっとまって|ちょっと待って)/],
+  ['resume', /(さいかい|再開|つづけて|続けて)/],
+  ['next', /(つぎ|次へ|次の|ねくすと)/]
+];
+
+// 聞き取った文を解析する。players: [{id, aliases:[...]}]
+// 戻り値: {type:'take'|'ote', playerId|null, heard} / {type:'cmd', cmd} / null
+function parseUtterance(alts, players) {
+  for (const raw of alts) {
+    const t = normJa(raw);
+    for (const [type, re] of [['take', RE_TAKE], ['ote', RE_OTE]]) {
+      re.lastIndex = 0;
+      let m, lastIdx = -1;
+      while ((m = re.exec(t))) lastIdx = m.index;
+      if (lastIdx < 0) continue;
+      let before = t.slice(0, lastIdx);
+      for (let k = 0; k < 3; k++) before = before.replace(/(さん|くん|ちゃん|さま|様|君|が|は|わ|も|の)$/, '');
+      const pid = matchPlayer(before, players);
+      return { type, playerId: pid, heard: raw };
+    }
+  }
+  return null;
+}
+function parseCommand(alts) {
+  for (const raw of alts) {
+    const t = normJa(raw);
+    for (const [cmd, re] of RE_CMD) if (re.test(t)) return { type: 'cmd', cmd, heard: raw };
+  }
+  return null;
+}
+function matchPlayer(before, players) {
+  // 1) 取った の直前で終わる名前
+  let best = null;
+  for (const p of players) for (const a of p.aliases) {
+    if (before.endsWith(a) && (!best || a.length > best.len)) best = { id: p.id, len: a.length };
+  }
+  if (best) return best.id;
+  // 2) 文の中で最後に出てきた名前
+  let end = -1, id = null, len = 0;
+  for (const p of players) for (const a of p.aliases) {
+    const i = before.lastIndexOf(a);
+    if (i < 0) continue;
+    const e = i + a.length;
+    if (e > end || (e === end && a.length > len)) { end = e; id = p.id; len = a.length; }
+  }
+  return id;
+}
+
+</script>
+<script>
+// =====================================================================
+// 保存・間隔反復・練習・暗記帳・設定
+// =====================================================================
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------------- 日付 ----------------
+function today(d = new Date()) {
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+function addDays(dateStr, n) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return today(new Date(y, m - 1, d + n));
+}
+
+// ---------------- 保存 ----------------
+const DEFAULT_SETTINGS = {
+  voiceURI: '', rate: 0.85, pitch: 1.0, nobashi: 1, phrase: 'join', gap: 1.5,
+  dailyNew: 5, newOrder: 'kimari', think: 6, showKami: true, autoSpeak: true
+};
+const Store = {
+  KEY: 'hyakunin-app.v1',
+  progress: {},     // id -> {lv, due, ok, ng, mem, seen, last}
+  settings: { ...DEFAULT_SETTINGS },
+  pmode: 'recall',
+  daily: { date: '', newCount: 0 },
+  streak: { last: '', count: 0 },
+  players: [{ id: 'p1', name: 'A', aliases: '' }, { id: 'p2', name: 'B', aliases: '' }],
+  matchOpts: null,
+  history: [],
+  load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.KEY) || '{}');
+      Object.assign(this, {
+        progress: d.progress || {},
+        settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) },
+        pmode: d.pmode || 'recall',
+        daily: d.daily || this.daily,
+        streak: d.streak || this.streak,
+        players: d.players?.length ? d.players : this.players,
+        matchOpts: d.matchOpts || null,
+        history: d.history || []
+      });
+    } catch (e) { console.warn('保存データを読めませんでした', e); }
+  },
+  save() {
+    const { progress, settings, pmode, daily, streak, players, matchOpts, history } = this;
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify({ progress, settings, pmode, daily, streak, players, matchOpts, history }));
+    } catch (e) {
+      // ファイルを開いたブラウザによっては保存できない（その場合も練習自体はできる）
+      if (!this.warned) { this.warned = true; toast('このブラウザでは記録を保存できません。Chrome / Edge / Safari で開いてください', 5000); }
+    }
+  }
+};
+
+// ---------------- 間隔反復 ----------------
+// lv: 0=覚えはじめ 1..6=わかった回数。lv4 以上で自動的に「暗記した！」
+const INTERVALS = [0, 1, 3, 7, 14, 30, 60];
+const MEM_LEVEL = 4;
+const SRS = {
+  status(id) {
+    const p = Store.progress[id];
+    if (!p) return 'new';
+    return p.mem ? 'mem' : 'learn';
+  },
+  ensure(id) {
+    return Store.progress[id] || (Store.progress[id] = { lv: 0, due: today(), ok: 0, ng: 0, mem: false, seen: today(), last: '' });
+  },
+  grade(id, g) {
+    const p = this.ensure(id);
+    const t = today();
+    if (g === 'no') {
+      p.ng++; p.lv = 0; p.mem = false; p.due = t;
+    } else if (g === 'ok') {
+      p.ok++;
+      // 同じ日に何度もわかっても、上がるのは1日1段まで
+      if (p.lastUp !== t || p.lv === 0) { p.lv = Math.min(p.lv + 1, INTERVALS.length - 1); p.lastUp = t; }
+      if (p.lv >= MEM_LEVEL) p.mem = true;
+      p.due = addDays(t, INTERVALS[p.lv]);
+    } else if (g === 'mem') {
+      p.ok++; p.mem = true; p.lv = Math.max(p.lv, MEM_LEVEL); p.lastUp = t;
+      p.due = addDays(t, INTERVALS[p.lv]);
+    } else if (g === 'unmem') {
+      p.mem = false; p.lv = Math.min(p.lv, 1); p.due = t;
+    }
+    p.last = g;
+    touchStreak();
+    Store.save();
+  },
+  // 対局で取れなかった札などを、今日の復習に入れる
+  markWeak(ids) {
+    ids.forEach(id => { const p = this.ensure(id); p.due = today(); p.mem = false; p.lv = Math.min(p.lv, 1); p.ng++; });
+    Store.save();
+  },
+  counts() {
+    let mem = 0, learn = 0;
+    for (const id in Store.progress) Store.progress[id].mem ? mem++ : learn++;
+    return { mem, learn, fresh: 100 - mem - learn };
+  },
+  dueIds() {
+    const t = today();
+    return Object.entries(Store.progress)
+      .filter(([, p]) => p.due <= t)
+      .sort((a, b) => a[1].due.localeCompare(b[1].due) || a[1].lv - b[1].lv)
+      .map(([id]) => +id);
+  },
+  newQuota() {
+    const used = Store.daily.date === today() ? Store.daily.newCount : 0;
+    return Math.max(0, Store.settings.dailyNew - used);
+  },
+  unseenOrdered() {
+    const ids = POEMS.filter(p => !Store.progress[p.id]).map(p => p.id);
+    const o = Store.settings.newOrder;
+    if (o === 'random') return shuffle(ids);
+    if (o === 'number') return ids;
+    // 決まり字が短い札から。同じ字数は頭の音でまとめる（むすめふさほせ → うつしもゆ …）
+    return ids.sort((a, b) => {
+      const ka = POEM_BY_ID[a].kimariji, kb = POEM_BY_ID[b].kimariji;
+      return ka.length - kb.length || ka.localeCompare(kb, 'ja') || a - b;
+    });
+  },
+  weakIds() {
+    return Object.entries(Store.progress)
+      .filter(([, p]) => !p.mem && p.ng > 0)
+      .sort((a, b) => b[1].ng - a[1].ng)
+      .map(([id]) => +id);
+  }
+};
+function noteNewIntroduced() {
+  if (Store.daily.date !== today()) Store.daily = { date: today(), newCount: 0 };
+  Store.daily.newCount++;
+}
+function touchStreak() {
+  const t = today(), s = Store.streak;
+  if (s.last === t) return;
+  s.count = s.last === addDays(t, -1) ? s.count + 1 : 1;
+  s.last = t;
+}
+
+function shuffle(a) {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// ---------------- 表示の部品 ----------------
+function phrasesHtml(arr) { return arr.map(p => `<span class="ph">${esc(p)}</span>`).join(''); }
+// かなの上の句。決まり字の部分を赤くする（決まり字は発音表記だが、文字数は歴史的仮名遣いと同じ）
+function kamiKanaHtml(poem) {
+  let n = poem.kimariji.length;
+  return poem.kamiKana.map(ph => {
+    const head = ph.slice(0, Math.max(0, n)), tail = ph.slice(Math.max(0, n));
+    n -= ph.length;
+    return `<span class="ph">${head ? `<span class="kimari">${esc(head)}</span>` : ''}${esc(tail)}</span>`;
+  }).join('');
+}
+function torifudaHtml(poem, small = false) {
+  const s = poem.shimoKana.join('');
+  const per = Math.ceil(s.length / 3);
+  const lines = [s.slice(0, per), s.slice(per, per * 2), s.slice(per * 2)].filter(Boolean);
+  return `<div class="torifuda${small ? ' small' : ''}"><span>${lines.map(esc).join('<br>')}</span></div>`;
+}
+function lvDots(id) {
+  const p = Store.progress[id], lv = p ? p.lv : 0;
+  return `<span class="lv" title="わかった段階 ${lv}/${MEM_LEVEL}">${[1, 2, 3, 4].map(i => `<i class="${lv >= i ? 'on' : ''}"></i>`).join('')}</span>`;
+}
+
+let toastTimer;
+function toast(msg, ms = 2400) {
+  const t = $('#toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.hidden = true, ms);
+}
+
+// ---------------- 画面切り替え ----------------
+let currentView = 'home';
+const leaveGuards = [];
+function go(view) {
+  if (view === currentView) { if (view === 'home') renderHome(); return; }
+  for (const g of leaveGuards) if (g(currentView, view) === false) return;
+  if (currentView === 'practice') Practice.stop();
+  Speaker.cancel();
+  $$('.view').forEach(v => v.hidden = v.id !== 'view-' + view);
+  $$('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.go === view));
+  currentView = view;
+  window.scrollTo(0, 0);
+  if (view === 'home') renderHome();
+  if (view === 'list') renderList();
+  if (view === 'settings') renderSettings();
+  if (view === 'match') window.Match?.showSetup();
+}
+
+// ---------------- ホーム ----------------
+function renderHome() {
+  const c = SRS.counts();
+  $('#homeMemCount').textContent = c.mem;
+  $('#statMem').textContent = c.mem;
+  $('#statLearn').textContent = c.learn;
+  $('#statNew').textContent = c.fresh;
+  $('#homeRing').style.strokeDashoffset = 326.7 * (1 - c.mem / 100);
+
+  const due = SRS.dueIds().length;
+  const nw = Math.min(SRS.newQuota(), c.fresh);
+  const btn = $('#btnToday');
+  if (due + nw > 0) {
+    btn.classList.remove('done');
+    $('#todayLabel').textContent = '今日の練習をはじめる';
+    $('#todaySub').textContent = `復習 ${due}枚 ＋ 新しい札 ${nw}枚`;
+  } else {
+    btn.classList.add('done');
+    $('#todayLabel').textContent = c.mem === 100 ? '100首 暗記達成！' : '今日の分は完了！';
+    $('#todaySub').textContent = 'タップで追加の練習（10枚）';
+  }
+  const weak = SRS.weakIds().length;
+  $('#weakSub').textContent = weak ? `まちがえた札 ${weak}枚` : 'まちがえた札はまだありません';
+
+  $$('[data-pmode]').forEach(b => b.classList.toggle('active', b.dataset.pmode === Store.pmode));
+  $('#pmodeHint').textContent = Store.pmode === 'quiz'
+    ? '上の句を聞いて、4枚の取り札から下の句を選びます。タップするだけで練習できます。'
+    : '上の句を聞いて下の句を思い出し、答えを見て「まだ／わかった／暗記した！」を押します。';
+
+  const s = Store.streak;
+  const active = s.last === today() || s.last === addDays(today(), -1);
+  $('#streakBadge').textContent = active && s.count > 0 ? `🔥 ${s.count}日連続` : '';
+}
+
+// ---------------- 練習 ----------------
+const Practice = {
+  queue: [], cur: 0, token: 0, stats: null, retries: {}, timers: [],
+  current: null, answered: false,
+
+  startToday() {
+    const due = SRS.dueIds().slice(0, 40);
+    const fresh = SRS.unseenOrdered().slice(0, SRS.newQuota());
+    if (!due.length && !fresh.length) return this.startMore();
+    const q = due.map(id => ({ id, kind: 'test' }));
+    // 新しい札は復習の間にはさむ
+    fresh.forEach((id, i) => q.splice(Math.min(q.length, 2 + i * 3), 0, { id, kind: 'intro' }));
+    this.begin(q);
+  },
+  startMore() {
+    const t = today();
+    let ids = Object.entries(Store.progress).filter(([, p]) => !p.mem && p.due > t)
+      .sort((a, b) => a[1].lv - b[1].lv).map(([id]) => +id);
+    if (ids.length < 10) ids = ids.concat(shuffle(Object.keys(Store.progress).map(Number).filter(id => !ids.includes(id))));
+    let q = ids.slice(0, 10).map(id => ({ id, kind: 'test' }));
+    if (q.length < 10) {
+      SRS.unseenOrdered().slice(0, 10 - q.length).forEach((id, i) => q.splice(Math.min(q.length, 1 + i * 3), 0, { id, kind: 'intro' }));
+    }
+    if (!q.length) return toast('練習する札がありません');
+    this.begin(q);
+  },
+  startWeak() {
+    const ids = SRS.weakIds().slice(0, 15);
+    if (!ids.length) return toast('まちがえた札はまだありません。まずは今日の練習から！');
+    this.begin(shuffle(ids).map(id => ({ id, kind: 'test' })));
+  },
+  startList(ids) {
+    if (!ids.length) return toast('札がありません');
+    this.begin(shuffle(ids).map(id => ({ id, kind: Store.progress[id] ? 'test' : 'intro' })));
+  },
+
+  begin(queue) {
+    this.queue = queue; this.cur = 0; this.retries = {};
+    this.stats = { ok: 0, no: 0, fresh: 0, mem: 0, weak: new Set() };
+    go('practice');
+    this.show();
+  },
+  stop() { this.token++; this.clearTimers(); Speaker.cancel(); },
+  clearTimers() { this.timers.forEach(clearTimeout); this.timers = []; },
+  later(fn, ms) { const tk = this.token; this.timers.push(setTimeout(() => tk === this.token && fn(), ms)); },
+
+  updateProgress() {
+    const total = this.queue.length;
+    $('#practiceCount').textContent = `${Math.min(this.cur + 1, total)}/${total}`;
+    $('#practiceBar').style.width = (this.cur / total * 100) + '%';
+  },
+
+  show() {
+    this.stop();
+    const tk = this.token;
+    if (this.cur >= this.queue.length) return this.finish();
+    const item = this.queue[this.cur];
+    const poem = POEM_BY_ID[item.id];
+    this.current = item; this.answered = false;
+    this.updateProgress();
+
+    $('#pNo').textContent = `第${poem.id}首`;
+    const st = SRS.status(poem.id);
+    const tag = $('#pTag');
+    tag.className = 'tag';
+    if (item.kind === 'intro') { tag.textContent = item.again ? 'もう一度覚える' : 'はじめての札'; tag.classList.add('new'); }
+    else if (item.retry) { tag.textContent = 'もう一度'; tag.classList.add('weak'); }
+    else if (st === 'mem') tag.textContent = '暗記済みの確認';
+    else tag.textContent = '復習';
+
+    const showKami = Store.settings.showKami || item.kind === 'intro';
+    $('#pKami').innerHTML = showKami ? phrasesHtml(poem.kami) : '<span class="hint">🔊 よく聞いてください</span>';
+    $('#pKamiKana').innerHTML = showKami ? kamiKanaHtml(poem) : '';
+    this.fillAnswer(poem);
+    $('#pAnswer').hidden = true;
+    $('#pQuiz').hidden = true;
+    $('#pThink').hidden = true;
+    $('#pActions').hidden = true;
+    this.setButtons([]);
+
+    if (item.kind === 'intro') {
+      $('#pAnswer').hidden = false;
+      this.setButtons([
+        { label: 'まだ覚えてない', cls: 'g-no', key: '1', fn: () => this.introDone('no') },
+        { label: '覚えた', cls: 'g-ok', key: '2', fn: () => this.introDone('ok') },
+        { label: 'もう知ってる！', cls: 'g-mem', key: '3', fn: () => this.introDone('mem') }
+      ], item.again
+        ? 'もう一度、読み上げを聞いて覚えましょう。覚えたら「覚えた」。あとで確認の問題が出ます。'
+        : '読み上げを聞いて覚えましょう。覚えたら「覚えた」、前から知っている歌なら「もう知ってる！」。');
+      if (Store.settings.autoSpeak) Speaker.readWhole(poem);
+      return;
+    }
+
+    if (Store.pmode === 'quiz') return this.showQuiz(poem, tk);
+
+    $('#pActions').hidden = false;
+    $('#pThink').hidden = false;
+    $('#thinkNum').textContent = Store.settings.think;
+    $('#thinkRing').style.transition = 'none';
+    $('#thinkRing').style.strokeDashoffset = 0;
+    const startThink = () => { if (tk === this.token && !this.answered) this.countdown(tk); };
+    if (Store.settings.autoSpeak && Speaker.supported) Speaker.readKami(poem).then(startThink);
+    else startThink();
+  },
+
+  fillAnswer(poem) {
+    $('#pTorifuda').outerHTML = torifudaHtml(poem).replace('class="torifuda', 'id="pTorifuda" class="torifuda');
+    $('#pShimo').innerHTML = phrasesHtml(poem.shimo);
+    $('#pShimoKana').innerHTML = phrasesHtml(poem.shimoKana);
+    $('#pPoet').textContent = poem.poet;
+    $('#pKimariji').innerHTML = `決まり字 <b>${esc(poem.kimariji)}</b>（${poem.kimariji.length}字決まり）`;
+  },
+
+  countdown(tk) {
+    let n = Store.settings.think;
+    const ring = $('#thinkRing');
+    ring.style.transition = 'stroke-dashoffset 1s linear';
+    const tick = () => {
+      if (tk !== this.token || this.answered) return;
+      $('#thinkNum').textContent = n;
+      ring.style.strokeDashoffset = 119.4 * (1 - n / Store.settings.think);
+      if (n <= 0) return this.reveal();
+      n--;
+      this.later(tick, 1000);
+    };
+    tick();
+  },
+
+  reveal() {
+    if (this.answered) return;
+    this.answered = true;
+    this.clearTimers();
+    const poem = POEM_BY_ID[this.current.id];
+    $('#pThink').hidden = true;
+    $('#pActions').hidden = true;
+    $('#pAnswer').hidden = false;
+    Speaker.cancel();
+    if (Store.settings.autoSpeak) Speaker.readShimo(poem);
+    const st = SRS.status(poem.id);
+    this.setButtons([
+      { label: st === 'mem' ? 'わすれてた' : 'まだ', cls: 'g-no', key: '1', fn: () => this.grade('no') },
+      { label: 'わかった', cls: 'g-ok', key: '2', fn: () => this.grade('ok') },
+      { label: '暗記した！', cls: 'g-mem', key: '3', fn: () => this.grade('mem') }
+    ]);
+  },
+
+  showQuiz(poem, tk) {
+    // まぎらわしい札（同じ頭の音）を優先して選ぶ
+    const first = poem.kimariji[0];
+    const similar = shuffle(POEMS.filter(p => p.id !== poem.id && p.kimariji[0] === first));
+    const others = shuffle(POEMS.filter(p => p.id !== poem.id && p.kimariji[0] !== first));
+    const choices = shuffle([poem, ...similar.slice(0, 2), ...others].slice(0, 4));
+    const box = $('#pQuiz');
+    box.innerHTML = choices.map((c, i) => `<button data-id="${c.id}" data-key="${i + 1}" title="${i + 1}">${torifudaHtml(c, true)}</button>`).join('');
+    box.hidden = false;
+    box.querySelectorAll('button').forEach(b => b.onclick = () => this.pickQuiz(+b.dataset.id, poem, b));
+    this.quizKeys = true;
+    if (Store.settings.autoSpeak) Speaker.readKami(poem);
+  },
+
+  pickQuiz(id, poem, btn) {
+    if (this.answered) return;
+    this.answered = true;
+    this.quizKeys = false;
+    const box = $('#pQuiz');
+    box.querySelectorAll('button').forEach(b => {
+      if (+b.dataset.id === poem.id) b.classList.add('correct');
+      else if (b === btn) b.classList.add('wrong');
+      b.disabled = true;
+    });
+    Speaker.cancel();
+    $('#pAnswer').hidden = false;
+    if (id === poem.id) {
+      Chime.play('ok');
+      this.setButtons([
+        { label: '正解！ つぎへ', cls: 'g-ok wide', key: ' ', fn: () => this.grade('ok') },
+        { label: '暗記した！', cls: 'g-mem', key: '3', fn: () => this.grade('mem') }
+      ]);
+      const tk = this.token;
+      const auto = () => this.later(() => this.grade('ok'), 1200);
+      if (Store.settings.autoSpeak) Speaker.readShimo(poem).then(ok => ok && tk === this.token && auto());
+      else auto();
+    } else {
+      Chime.play('ng');
+      this.setButtons([{ label: 'つぎへ', cls: 'g-no wide', key: ' ', fn: () => this.grade('no') }]);
+      if (Store.settings.autoSpeak) Speaker.readShimo(poem);
+    }
+  },
+
+  setButtons(list, note = '') {
+    const g = $('#pGrade');
+    g.innerHTML = '';
+    $('#pGradeNote').textContent = note;
+    $('#pGradeNote').hidden = !note || !list.length;
+    list.forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'g-btn ' + b.cls;
+      el.dataset.key = b.key;
+      el.innerHTML = `${esc(b.label)}<kbd>${b.key === ' ' ? 'Space' : b.key}</kbd>`;
+      el.onclick = () => { if (!el.disabled) { g.querySelectorAll('button').forEach(x => x.disabled = true); b.fn(); } };
+      g.appendChild(el);
+    });
+    g.hidden = !list.length;
+  },
+
+  // はじめての札を見たあと。g: 'no'=まだ覚えてない / 'ok'=覚えた / 'mem'=もう知ってる
+  introDone(g = 'ok') {
+    const id = this.current.id;
+    if (!Store.progress[id]) { noteNewIntroduced(); this.stats.fresh++; }
+    if (g === 'mem') {
+      const wasMem = SRS.status(id) === 'mem';
+      SRS.grade(id, 'mem');
+      this.stats.ok++;
+      if (!wasMem) { this.stats.mem++; toast(`第${id}首「${POEM_BY_ID[id].kimariji}」は暗記済みにしました`); }
+      return this.next();
+    }
+    const p = SRS.ensure(id);
+    touchStreak();
+    if (g === 'no') {
+      // 覚えるまで、少しあとにもう一度見せる（3回まで）。そのあとは確認問題へ
+      p.lv = 0; p.mem = false; p.due = today();
+      this.stats.no++;
+      this.stats.weak.add(id);
+      this.retries[id] = (this.retries[id] || 0) + 1;
+      const again = this.retries[id] <= 3;
+      this.queue.splice(Math.min(this.queue.length, this.cur + 3), 0, again ? { id, kind: 'intro', again: true } : { id, kind: 'test', retry: true });
+    } else {
+      // 少しあとで確認問題を出す
+      this.queue.splice(Math.min(this.queue.length, this.cur + 3), 0, { id, kind: 'test', retry: false });
+    }
+    Store.save();
+    this.next();
+  },
+
+  grade(g) {
+    const id = this.current.id;
+    const wasMem = SRS.status(id) === 'mem';
+    SRS.grade(id, g);
+    if (g === 'no') {
+      this.stats.no++;
+      this.stats.weak.add(id);
+      this.retries[id] = (this.retries[id] || 0) + 1;
+      if (this.retries[id] <= 3) this.queue.splice(Math.min(this.queue.length, this.cur + 4), 0, { id, kind: 'test', retry: true });
+    } else {
+      this.stats.ok++;
+      if (!wasMem && SRS.status(id) === 'mem') { this.stats.mem++; toast(`第${id}首「${POEM_BY_ID[id].kimariji}」を暗記しました！`); }
+    }
+    this.next();
+  },
+  next() { this.cur++; this.show(); },
+
+  finish() {
+    this.stop();
+    const s = this.stats;
+    $('#sumOk').textContent = s.ok;
+    $('#sumNo').textContent = s.no;
+    $('#sumNew').textContent = s.fresh;
+    $('#sumMem').textContent = SRS.counts().mem;
+    const msgs = [];
+    if (s.mem) msgs.push(`新しく ${s.mem}首 を暗記しました！`);
+    if (Store.streak.count > 1) msgs.push(`🔥 ${Store.streak.count}日連続で練習中`);
+    msgs.push(s.no ? '「まだ」の札は、次の練習でまたすぐに出題します。' : 'すべてわかりました。すばらしい！');
+    $('#sumMsg').innerHTML = msgs.map(esc).join('<br>');
+    $('#sumWeakList').innerHTML = [...s.weak].map(id => {
+      const p = POEM_BY_ID[id];
+      return `<div class="mini-item"><span class="k">${esc(p.kimariji)}</span><span class="grow">${esc(p.kami.join(' '))} ／ ${esc(p.shimo.join(' '))}</span></div>`;
+    }).join('');
+    go('summary');
+  }
+};
+
+// ---------------- 暗記帳 ----------------
+const listState = { filter: 'all', kimari: 0, q: '', hide: false };
+function listIds() {
+  const q = normJa(listState.q);
+  return POEMS.filter(p => {
+    const st = SRS.status(p.id);
+    if (listState.filter === 'mem' && st !== 'mem') return false;
+    if (listState.filter === 'todo' && st === 'mem') return false;
+    const k = p.kimariji.length;
+    if (listState.kimari && (listState.kimari === 4 ? k < 4 : k !== listState.kimari)) return false;
+    if (q) {
+      const hay = normJa([p.id, p.poet, ...p.kami, ...p.shimo, ...p.kamiKana, ...p.shimoKana, ...p.kamiYomi, ...p.shimoYomi].join(''));
+      if (!hay.includes(q) && String(p.id) !== listState.q.trim()) return false;
+    }
+    return true;
+  }).map(p => p.id);
+}
+function renderList() {
+  const ids = listIds();
+  $('#listCount').textContent = `${ids.length}首を表示（暗記済み ${SRS.counts().mem} / 100）`;
+  $('#listGrid').innerHTML = ids.map(id => {
+    const p = POEM_BY_ID[id], mem = SRS.status(id) === 'mem';
+    return `<article class="pcard${mem ? ' is-mem' : ''}" data-id="${id}">
+      <div class="pcard-head"><span>第${id}首</span><span class="k">${esc(p.kimariji)}</span>${lvDots(id)}
+        <button class="btn-icon" data-act="speak" title="読み上げ">🔊</button></div>
+      <div class="kami-text">${phrasesHtml(p.kami)}</div>
+      <div class="kana-text">${kamiKanaHtml(p)}</div>
+      <div class="shimo-text${listState.hide ? ' blurred' : ''}" data-act="peek" title="タップで表示">${phrasesHtml(p.shimo)}</div>
+      <div class="poet">${esc(p.poet)}</div>
+      <button class="mem-check${mem ? ' on' : ''}" data-act="mem">${mem ? '✓ 暗記した！' : '☐ 暗記した！'}</button>
+    </article>`;
+  }).join('');
+}
+function bindList() {
+  $('#listFilter').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    listState.filter = b.dataset.f;
+    $$('#listFilter .seg').forEach(x => x.classList.toggle('active', x === b));
+    renderList();
+  });
+  $('#listKimari').onchange = e => { listState.kimari = +e.target.value; renderList(); };
+  $('#listSearch').oninput = e => { listState.q = e.target.value; renderList(); };
+  $('#listHideShimo').onchange = e => { listState.hide = e.target.checked; renderList(); };
+  $('#btnListPractice').onclick = () => Practice.startList(listIds());
+  $('#listGrid').addEventListener('click', e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const id = +el.closest('.pcard').dataset.id;
+    const act = el.dataset.act;
+    if (act === 'speak') { Speaker.cancel(); Speaker.readWhole(POEM_BY_ID[id]); }
+    if (act === 'peek') el.classList.toggle('blurred');
+    if (act === 'mem') {
+      const mem = SRS.status(id) === 'mem';
+      if (!mem && !Store.progress[id]) noteNewIntroduced();
+      SRS.grade(id, mem ? 'unmem' : 'mem');
+      if (!mem) Chime.play('ok');
+      renderList();
+    }
+  });
+}
+
+// ---------------- 設定 ----------------
+function renderSettings() {
+  const s = Store.settings;
+  const sel = $('#sVoice');
+  if (!Speaker.supported) {
+    sel.innerHTML = '<option>このブラウザは読み上げに対応していません</option>';
+  } else {
+    const best = Speaker.bestVoice();
+    sel.innerHTML = `<option value="">自動（いちばん自然な声：${esc(best ? best.name : 'なし')}）</option>` +
+      [...Speaker.voices].sort((a, b) => Speaker.score(b) - Speaker.score(a))
+        .map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)}${Speaker.score(v) >= 80 ? ' ★' : ''}</option>`).join('');
+    sel.value = s.voiceURI || '';
+  }
+  $('#voiceAdvice').textContent = !Speaker.isRobotic() ? '★ の付いた声が人の声に近い自然な音声です。'
+    : IS_IOS ? '声が機械的なときは、iPhone の「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で Kyoko（拡張）などをダウンロードしてください。'
+    : IS_ANDROID ? '声が出ないときは、Android の「設定 → テキスト読み上げ」で Google の音声エンジンと日本語の音声を入れてください。'
+    : '機械的な声しか見つかりません。Windows では Microsoft Edge で開くと「Nanami (Natural)」などの人に近い声が使えます（インターネット接続が必要です）。';
+  $('#sRate').value = s.rate; $('#sRateVal').textContent = s.rate.toFixed(2);
+  $('#sPitch').value = s.pitch; $('#sPitchVal').textContent = s.pitch.toFixed(2);
+  $('#sNobashi').value = s.nobashi;
+  $('#sPhrase').value = s.phrase;
+  $('#sGap').value = s.gap; $('#sGapVal').textContent = s.gap + '秒';
+  $('#sNew').value = s.dailyNew;
+  $('#sNewOrder').value = s.newOrder;
+  $('#sThink').value = s.think; $('#sThinkVal').textContent = s.think + '秒';
+  $('#sShowKami').checked = s.showKami;
+  $('#sAutoSpeak').checked = s.autoSpeak;
+}
+function bindSettings() {
+  const s = () => Store.settings;
+  const save = () => { Store.save(); renderSettings(); };
+  $('#sVoice').onchange = e => { s().voiceURI = e.target.value; Speaker.applyVoice(e.target.value); save(); };
+  $('#sRate').oninput = e => { s().rate = +e.target.value; save(); };
+  $('#sPitch').oninput = e => { s().pitch = +e.target.value; save(); };
+  $('#sNobashi').onchange = e => { s().nobashi = +e.target.value; save(); };
+  $('#sPhrase').onchange = e => { s().phrase = e.target.value; save(); };
+  $('#sGap').oninput = e => { s().gap = +e.target.value; save(); };
+  $('#sNew').onchange = e => { s().dailyNew = +e.target.value; save(); };
+  $('#sNewOrder').onchange = e => { s().newOrder = e.target.value; save(); };
+  $('#sThink').oninput = e => { s().think = +e.target.value; save(); };
+  $('#sShowKami').onchange = e => { s().showKami = e.target.checked; save(); };
+  $('#sAutoSpeak').onchange = e => { s().autoSpeak = e.target.checked; save(); };
+  $('#btnVoiceTest').onclick = () => { Speaker.cancel(); Speaker.readWhole(POEM_BY_ID[1]); };
+  $('#btnReset').onclick = () => {
+    if (!confirm('暗記の記録（練習の進み具合・暗記チェック・連続日数）をすべて消します。元に戻せません。よろしいですか？')) return;
+    Store.progress = {}; Store.daily = { date: '', newCount: 0 }; Store.streak = { last: '', count: 0 };
+    Store.save(); toast('記録を消しました');
+  };
+}
+
+// ---------------- 起動 ----------------
+function boot() {
+  Store.load();
+  Speaker.onVoicesChanged = () => { if (currentView === 'settings') renderSettings(); };
+  Speaker.init();
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-go]');
+    if (b) go(b.dataset.go);
+  });
+  $('#btnToday').onclick = () => Practice.startToday();
+  $('#btnWeak').onclick = () => Practice.startWeak();
+  $('#btnMore').onclick = () => Practice.startMore();
+  $$('[data-pmode]').forEach(b => b.onclick = () => { Store.pmode = b.dataset.pmode; Store.save(); renderHome(); });
+  $('#btnQuitPractice').onclick = () => { Practice.stop(); Practice.stats.ok + Practice.stats.no ? Practice.finish() : go('home'); };
+  $('#btnReveal').onclick = () => Practice.reveal();
+  $('#btnReplay').onclick = () => {
+    const p = POEM_BY_ID[Practice.current?.id]; if (!p) return;
+    Speaker.cancel();
+    if (Practice.current.kind === 'intro') Speaker.readWhole(p);
+    else if (Practice.answered) Speaker.readShimo(p);
+    else Speaker.readKami(p);
+  };
+  // キーボード操作（練習中）
+  document.addEventListener('keydown', e => {
+    if (currentView !== 'practice' || e.target.matches('input, select, textarea')) return;
+    const key = e.key === 'Enter' ? ' ' : e.key;
+    if (key === 'r' || key === 'R') return $('#btnReplay').click();
+    const btn = $(`#pGrade:not([hidden]) button[data-key="${CSS.escape(key)}"]`);
+    if (btn) { e.preventDefault(); return btn.click(); }
+    // はじめての札では Space = 覚えた
+    if (key === ' ' && Practice.current?.kind === 'intro') {
+      const ok = $('#pGrade:not([hidden]) button[data-key="2"]');
+      if (ok) { e.preventDefault(); return ok.click(); }
+    }
+    if (Practice.quizKeys) {
+      const q = $(`#pQuiz button[data-key="${CSS.escape(key)}"]`);
+      if (q) { e.preventDefault(); return q.click(); }
+    }
+    if (key === ' ' && !$('#pActions').hidden) { e.preventDefault(); Practice.reveal(); }
+  });
+
+  bindList();
+  bindSettings();
+  renderHome();
+}
+document.addEventListener('DOMContentLoaded', boot);
+
+</script>
+<script>
+// =====================================================================
+// 対局モード：読み上げ・声で取った人を記録・レポート
+// =====================================================================
+
+const Match = {
+  m: null,            // 対局データ
+  pl: [],             // 照合用 [{id, aliases}]
+  token: 0,
+  paused: false,
+  waiter: null,
+  handled: new Set(),
+  forceReread: false,
+  wakeLock: null,
+  micTesting: false,
+
+  // ---------------- 準備画面 ----------------
+  showSetup() {
+    if (this.m && !this.m.done) { this.showPlay(); return; }
+    $('#matchSetup').hidden = false;
+    $('#matchPlay').hidden = true;
+    $('#matchReport').hidden = true;
+    this.renderPlayers();
+    const o = Store.matchOpts || {};
+    const set = (id, v) => { if (v !== undefined) { const el = $(id); el.type === 'checkbox' ? el.checked = v : el.value = v; } };
+    set('#mPool', o.pool); set('#mFrom', o.from); set('#mTo', o.to); set('#mCount', o.count);
+    set('#mStyle', o.style); set('#mRepeat', o.repeat); set('#mTimeout', o.timeout);
+    set('#mJoka', o.joka); set('#mShowText', o.showText); set('#mVoice', o.voice);
+    $('#mRangeWrap').hidden = $('#mPool').value !== 'range';
+    if (!Ears.supported) {
+      $('#mVoice').checked = false; $('#mVoice').disabled = true;
+      $('#micTestOut').textContent = 'このブラウザは音声認識に対応していません（Chrome か Edge で開いてください）。名前ボタンで記録できます。';
+      $('#btnMicTest').disabled = true;
+    }
+    this.renderHistory();
+  },
+
+  renderPlayers() {
+    $('#playerList').innerHTML = Store.players.map((p, i) => `
+      <div class="player-row" data-i="${i}">
+        <input data-k="name" value="${esc(p.name)}" placeholder="名前（例：M）" aria-label="名前">
+        <input data-k="aliases" value="${esc(p.aliases || '')}" placeholder="呼び名・読み（例：えむ, まさ）" aria-label="呼び名">
+        <button class="btn btn-small btn-danger" data-del="${i}" title="削除">✕</button>
+      </div>`).join('');
+  },
+
+  readOpts() {
+    const o = {
+      pool: $('#mPool').value, from: +$('#mFrom').value, to: +$('#mTo').value, count: +$('#mCount').value,
+      style: $('#mStyle').value, repeat: +$('#mRepeat').value, timeout: +$('#mTimeout').value,
+      joka: $('#mJoka').checked, showText: $('#mShowText').checked, voice: $('#mVoice').checked
+    };
+    Store.matchOpts = o; Store.save();
+    return o;
+  },
+
+  poolIds(o) {
+    let ids = POEMS.map(p => p.id);
+    if (o.pool === 'mem') ids = ids.filter(id => SRS.status(id) === 'mem');
+    if (o.pool === 'learned') ids = ids.filter(id => Store.progress[id]);
+    if (o.pool === 'range') {
+      const a = Math.max(1, Math.min(o.from, o.to)), b = Math.min(100, Math.max(o.from, o.to));
+      ids = ids.filter(id => id >= a && id <= b);
+    }
+    ids = shuffle(ids);
+    return o.count ? ids.slice(0, o.count) : ids;
+  },
+
+  renderHistory() {
+    const h = Store.history;
+    $('#historyCard').hidden = !h.length;
+    $('#historyList').innerHTML = h.map((m, i) => {
+      const rk = this.ranking(m)[0];
+      const d = new Date(m.startedAt);
+      return `<button class="mini-item" data-hist="${i}">
+        <span class="k">${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span>
+        <span class="grow">${m.records.filter(Boolean).length}枚 ・ ${m.players.map(p => esc(p.name)).join('・')}</span>
+        <span>${rk ? '1位 ' + esc(rk.name) + '（' + rk.takes + '枚）' : ''}</span></button>`;
+    }).join('');
+  },
+
+  // ---------------- マイクテスト ----------------
+  toggleMicTest() {
+    if (this.micTesting) { this.micTesting = false; Ears.stop(); $('#btnMicTest').textContent = '🎙 マイクテスト'; return; }
+    this.micTesting = true;
+    $('#btnMicTest').textContent = '■ テストをやめる';
+    $('#micTestOut').textContent = '聞き取り中…「M取った」と言ってみてください';
+    const pl = Store.players.map(p => ({ id: p.id, aliases: buildAliases(p) }));
+    Ears.onState = st => {
+      if (st.startsWith('error:')) $('#micTestOut').textContent = this.micErrorText(st);
+    };
+    Ears.start((alts, isFinal) => {
+      const r = parseUtterance(alts, pl);
+      let msg = `聞こえた言葉：「${alts[0]}」`;
+      if (r) {
+        const p = Store.players.find(x => x.id === r.playerId);
+        msg += p ? ` → ✅ ${p.name} さんが${r.type === 'take' ? '取った' : 'お手つき'}と判定`
+                 : ' → ⚠ 名前が見つかりません。この書き方を「呼び名」に足してください';
+      } else {
+        const c = parseCommand(alts);
+        if (c) msg += ` → 命令「${c.cmd}」`;
+      }
+      $('#micTestOut').textContent = msg + (isFinal ? '' : ' …');
+    });
+  },
+  micErrorText(st) {
+    const code = st.slice(6);
+    if (code === 'not-allowed' || code === 'service-not-allowed') return IS_MOBILE
+      ? 'マイクが許可されていません。ブラウザ（またはスマホの設定のアプリ一覧）でマイクを許可してください。'
+      : 'マイクが許可されていません。アドレスバーのマイクの印から許可してください。';
+    if (code === 'network') return '音声認識サーバーにつながりません（インターネット接続が必要です）。';
+    if (code === 'unsupported') return 'このブラウザは音声認識に対応していません（Chrome / Edge / Safari を使ってください）。名前ボタンを押しても記録できます。';
+    if (code === 'audio-capture') return 'マイクが見つかりません。';
+    return '音声認識でエラーが起きました（' + code + '）';
+  },
+
+  // ---------------- 対局開始 ----------------
+  start(sameAs) {
+    if (this.micTesting) this.toggleMicTest();
+    const o = sameAs ? sameAs.opts : this.readOpts();
+    const players = Store.players.filter(p => p.name.trim());
+    if (!players.length) return toast('参加する人を1人以上入れてください');
+    const order = this.poolIds(o);
+    if (!order.length) return toast(o.pool === 'mem' ? '暗記済みの札がまだありません' : '読む札がありません');
+
+    this.m = {
+      id: Date.now(), startedAt: new Date().toISOString(), endedAt: null, done: false,
+      opts: o, players: players.map(p => ({ id: p.id, name: p.name.trim() })),
+      order, idx: 0, records: [], actions: [], jokaDone: !o.joka
+    };
+    this.pl = players.map(p => ({ id: p.id, aliases: buildAliases(p) }));
+    this.handled = new Set();
+    this.paused = false;
+    this.showPlay();
+    this.renderPlayerButtons();
+    if (o.voice) this.startEars();
+    this.requestWake();
+    this.run();
+  },
+
+  showPlay() {
+    $('#matchSetup').hidden = true;
+    $('#matchReport').hidden = true;
+    $('#matchPlay').hidden = false;
+    this.renderPlay();
+  },
+
+  startEars() {
+    Ears.onState = st => {
+      const el = $('#micState');
+      if (st === 'on') { el.className = 'mic-state on'; el.textContent = '聞き取り中'; }
+      else if (st === 'off') { el.className = 'mic-state off'; el.textContent = '🎙 オフ'; }
+      else { el.className = 'mic-state off'; el.textContent = '🎙 エラー'; toast(this.micErrorText(st), 4000); }
+    };
+    Ears.start((alts, isFinal, key) => this.onHeard(alts, isFinal, key));
+  },
+
+  async requestWake() {
+    try { this.wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  },
+
+  // ---------------- 進行 ----------------
+  cur() { return this.m?.records[this.m.idx] || null; },
+  isDone(r) { return r && (r.takerId != null || r.skipped); },
+  setPhase(t) { $('#mPhase').textContent = t; },
+  poke(v = 'event') { const w = this.waiter; this.waiter = null; w?.(v); },
+  waitFor(ms, tk) {
+    return new Promise(res => {
+      this.waiter = res;
+      setTimeout(() => { if (this.waiter === res) { this.waiter = null; res('timeout'); } }, ms);
+    });
+  },
+
+  async run() {
+    const tk = ++this.token;
+    const m = this.m;
+    if (!m.jokaDone) {
+      this.setPhase('序歌');
+      this.showText(JOKA.kanji.slice(0, 3), JOKA.kanji.slice(3));
+      await Speaker.speakSeq(Speaker.buildParts(JOKA.yomi.slice(0, 3)));
+      if (tk !== this.token) return;
+      await sleep(Store.settings.gap * 1000);
+      if (tk !== this.token) return;
+      await Speaker.speakSeq(Speaker.buildParts(JOKA.yomi.slice(3)));
+      if (tk !== this.token) return;
+      await sleep(900);
+      if (tk !== this.token) return;
+      await Speaker.speakSeq(Speaker.buildParts(JOKA.yomi.slice(3)));  // 序歌の下の句は2回読む
+      if (tk !== this.token) return;
+      m.jokaDone = true;
+      await this.waitFor(1200, tk);
+      if (tk !== this.token) return;
+    }
+    while (m.idx < m.order.length) {
+      await this.playCard(tk);
+      if (tk !== this.token) return;
+      m.idx++;
+    }
+    this.finish();
+  },
+
+  async playCard(tk) {
+    const m = this.m, o = m.opts;
+    const poem = POEM_BY_ID[m.order[m.idx]];
+    if (!m.records[m.idx]) m.records[m.idx] = { poemId: poem.id, takerId: null, timeMs: null, ote: [], via: null, heard: '', skipped: false, startAt: 0 };
+    const rec = m.records[m.idx];
+    const alive = () => tk === this.token;
+    this.renderPlay();
+
+    const reread = this.forceReread; this.forceReread = false;
+    const resume = rec._resume; delete rec._resume;
+    if ((!this.isDone(rec) && !resume) || reread) {
+      if (!this.isDone(rec)) rec.startAt = Date.now();
+      this.setPhase('上の句');
+      await Speaker.readKami(poem);
+      if (!alive()) return;
+      if (o.style === 'home') {
+        await sleep(Store.settings.gap * 1000);
+        if (!alive()) return;
+        this.setPhase('下の句');
+        this.renderPlay(true);
+        await Speaker.readShimo(poem);
+        if (!alive()) return;
+      }
+    }
+
+    // 取られるのを待つ
+    let waited = 0;
+    while (!this.isDone(rec)) {
+      this.setPhase('取り待ち');
+      const step = o.style === 'home' && o.repeat ? o.repeat : (o.timeout || 3600);
+      const r = await this.waitFor(step * 1000, tk);
+      if (!alive()) return;
+      if (this.isDone(rec) || r === 'event') continue;
+      waited += step;
+      if (o.timeout && waited >= o.timeout) { rec.skipped = true; this.pushAction({ type: 'skip', idx: m.idx }); break; }
+      if (o.style === 'home' && o.repeat) {
+        this.setPhase('下の句（くり返し）');
+        await Speaker.readShimo(poem);
+        if (!alive()) return;
+      }
+    }
+    this.renderPlay(true);
+
+    if (o.style === 'kyogi' && rec.takerId != null) {
+      this.setPhase('下の句');
+      await Speaker.readShimo(poem);
+      if (!alive()) return;
+    }
+    this.setPhase('つぎの札へ');
+    await this.waitFor(1800, tk);
+  },
+
+  // ---------------- 記録 ----------------
+  pushAction(a) { this.m.actions.push(a); },
+
+  registerTake(pid, via, heard = '') {
+    const m = this.m; if (!m || m.done) return;
+    const rec = this.cur();
+    const name = this.nameOf(pid);
+    if (!rec) return toast('序歌の間は記録しません');
+    if (rec.takerId != null) {
+      if (rec.takerId !== pid) toast(`この札はもう ${this.nameOf(rec.takerId)} さんが取っています（違うときは「取り消し」）`, 3000);
+      return;
+    }
+    rec.takerId = pid;
+    rec.timeMs = rec.startAt ? Date.now() - rec.startAt : null;
+    rec.via = via; rec.heard = heard; rec.skipped = false;
+    this.pushAction({ type: 'take', idx: m.idx, pid });
+    Chime.play('take');
+    this.flash(pid);
+    toast(`${name} さん 取った！`, 1500);
+    this.renderPlay(true);
+    this.poke();
+  },
+
+  registerOte(pid, via, heard = '') {
+    const m = this.m; if (!m || m.done) return;
+    const rec = this.cur() || m.records[m.idx - 1];
+    if (!rec) return;
+    rec.ote.push(pid);
+    this.pushAction({ type: 'ote', idx: m.records.indexOf(rec), pid });
+    Chime.play('ng');
+    toast(`${this.nameOf(pid)} さん お手つき`, 1500);
+    this.renderPlay(true);
+  },
+
+  undo() {
+    const m = this.m; if (!m) return;
+    const a = m.actions.pop();
+    if (!a) return toast('取り消す記録がありません');
+    const rec = m.records[a.idx];
+    const no = POEM_BY_ID[rec.poemId].id;
+    if (a.type === 'take') { rec.takerId = null; rec.timeMs = null; rec.via = null; toast(`第${no}首の「${this.nameOf(a.pid)} 取った」を取り消しました`); }
+    if (a.type === 'ote') { const i = rec.ote.lastIndexOf(a.pid); if (i >= 0) rec.ote.splice(i, 1); toast(`${this.nameOf(a.pid)} のお手つきを取り消しました`); }
+    if (a.type === 'skip') { rec.skipped = false; toast(`第${no}首を「取り手なし」から戻しました`); }
+    // いまの札の取り消しなら、取られるのを待ちなおす
+    if (a.idx === m.idx && !this.isDone(rec) && !this.paused) { this.token++; Speaker.cancel(); this.poke(); this.forceReread = false; this.resumeWaiting(); }
+    this.renderPlay(true);
+  },
+  // 読み上げは済んでいるので、待つところから再開する
+  resumeWaiting() {
+    const rec = this.cur();
+    if (rec) rec._resume = true;
+    this.run();
+  },
+
+  skip() {
+    const m = this.m; if (!m || m.done) return;
+    const rec = this.cur();
+    if (rec && !this.isDone(rec)) { rec.skipped = true; this.pushAction({ type: 'skip', idx: m.idx }); }
+    this.token++; Speaker.cancel(); this.poke();
+    if (!m.jokaDone) m.jokaDone = true; else m.idx++;
+    if (this.paused) { this.paused = false; this.updatePauseBtn(); }
+    if (m.idx >= m.order.length) return this.finish();
+    this.run();
+  },
+  repeat() {
+    if (!this.m || this.m.done) return;
+    this.token++; Speaker.cancel(); this.poke();
+    this.forceReread = true;
+    this.paused = false; this.updatePauseBtn();
+    this.run();
+  },
+  pause() {
+    if (!this.m || this.m.done || this.paused) return;
+    this.paused = true; this.token++; Speaker.cancel(); this.poke();
+    this.setPhase('一時停止中');
+    this.updatePauseBtn();
+  },
+  resume() {
+    if (!this.paused) return;
+    this.paused = false; this.updatePauseBtn();
+    this.run();
+  },
+  updatePauseBtn() { $('#btnMPause').textContent = this.paused ? '▶ 再開' : '⏸ 一時停止'; },
+
+  command(cmd) {
+    if (cmd === 'undo') this.undo();
+    else if (cmd === 'repeat') this.repeat();
+    else if (cmd === 'pause') this.pause();
+    else if (cmd === 'resume') this.resume();
+    else if (cmd === 'next') this.skip();
+  },
+
+  onHeard(alts, isFinal, key) {
+    if (!this.m || this.m.done) return;
+    $('#mHeard').textContent = `🎙「${alts[0]}」${isFinal ? '' : ' …'}`;
+    if (this.handled.has(key)) return;
+    const r = parseUtterance(alts, this.pl);
+    if (r) {
+      if (r.playerId) {
+        this.handled.add(key);
+        r.type === 'take' ? this.registerTake(r.playerId, 'voice', r.heard) : this.registerOte(r.playerId, 'voice', r.heard);
+      } else if (isFinal) {
+        this.handled.add(key);
+        toast(`名前が聞き取れませんでした：「${r.heard}」 — ボタンで記録するか、準備画面の「呼び名」に足してください`, 4000);
+      }
+      return;
+    }
+    if (isFinal) {
+      // 読み上げの声を命令と取り違えないよう、読み上げ中と直後は命令を受け付けない
+      if (Speaker.speaking || Date.now() - Speaker.lastEnd < 1500) return;
+      const c = parseCommand(alts);
+      if (c) { this.handled.add(key); toast(`🎙 ${c.heard}`, 1200); this.command(c.cmd); }
+    }
+  },
+
+  // ---------------- 対局中の表示 ----------------
+  nameOf(pid) { return this.m?.players.find(p => p.id === pid)?.name ?? '?'; },
+  showText(kami, shimo) {
+    const show = this.m.opts.showText;
+    $('#mKami').innerHTML = show ? phrasesHtml(kami) : '';
+    $('#mShimo').innerHTML = show && shimo ? phrasesHtml(shimo) : '';
+  },
+  renderPlay(revealShimo) {
+    const m = this.m; if (!m) return;
+    const total = m.order.length;
+    $('#mCardNo').textContent = `${Math.min(m.idx + 1, total)} / ${total}枚`;
+    const rec = this.cur();
+    if (rec) {
+      const p = POEM_BY_ID[rec.poemId];
+      const shimoShown = revealShimo || this.isDone(rec) || m.opts.style === 'home' && $('#mPhase').textContent.startsWith('下の句');
+      this.showText(p.kami, shimoShown ? p.shimo : null);
+      $('#mTaker').textContent = rec.takerId != null ? `🎴 ${this.nameOf(rec.takerId)} さんが取りました` + (rec.timeMs ? `（${(rec.timeMs / 1000).toFixed(1)}秒）` : '')
+        : rec.skipped ? '取り手なし' : '';
+    } else if (!m.jokaDone) {
+      $('#mTaker').textContent = '';
+    }
+    // 人ごとの枚数
+    const counts = {};
+    m.records.forEach(r => { if (r?.takerId != null) counts[r.takerId] = (counts[r.takerId] || 0) + 1; });
+    $$('#mPlayerBtns .pbtn').forEach(b => { b.querySelector('.cnt').textContent = counts[b.dataset.pid] || 0; });
+    // 最近の記録
+    // まだ取られていない今の札は、答え（下の句）が見えないよう載せない
+    $('#mLog').innerHTML = m.records.slice(0, m.idx + 1).filter(r => r && (r !== rec || this.isDone(r))).slice(-5).reverse().map(r => {
+      const p = POEM_BY_ID[r.poemId];
+      const who = r.takerId != null ? esc(this.nameOf(r.takerId)) + (r.via === 'voice' ? ' 🎙' : '') : (r.skipped ? '取り手なし' : '…');
+      const ote = r.ote.length ? ` ／ お手つき：${r.ote.map(id => esc(this.nameOf(id))).join('・')}` : '';
+      return `<div class="mini-item"><span class="k">${esc(p.kimariji)}</span><span class="grow">${esc(p.shimo.join(' '))}</span><span>${who}${ote}</span></div>`;
+    }).join('');
+  },
+  renderPlayerButtons() {
+    $('#mPlayerBtns').innerHTML = this.m.players.map(p => `
+      <div class="pbtn" data-pid="${p.id}" role="button" tabindex="0" title="${esc(p.name)} が取った">
+        <b>${esc(p.name)}</b><span class="cnt">0</span><small>タップで「取った」</small>
+        <button class="ote" data-ote="${p.id}">お手つき</button>
+      </div>`).join('');
+  },
+  flash(pid) {
+    const b = $(`#mPlayerBtns .pbtn[data-pid="${CSS.escape(pid)}"]`);
+    if (!b) return;
+    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+  },
+
+  // ---------------- 終了・レポート ----------------
+  finish() {
+    const m = this.m; if (!m || m.done) return;
+    this.token++; Speaker.cancel(); this.poke();
+    Ears.stop();
+    try { this.wakeLock?.release(); } catch (e) {}
+    m.done = true;
+    m.endedAt = new Date().toISOString();
+    m.records = m.records.filter(Boolean).map(r => { if (r.takerId == null) r.skipped = true; delete r._resume; return r; });
+    delete m.actions;
+    Store.history.unshift(m);
+    Store.history = Store.history.slice(0, 20);
+    Store.save();
+    Chime.play('ok');
+    this.showReport(m);
+  },
+
+  ranking(m) {
+    const recs = m.records.filter(Boolean);
+    return m.players.map(p => {
+      const mine = recs.filter(r => r.takerId === p.id);
+      const times = mine.map(r => r.timeMs).filter(t => t > 0);
+      const ote = recs.reduce((n, r) => n + r.ote.filter(x => x === p.id).length, 0);
+      const fastest = mine.filter(r => r.timeMs > 0).sort((a, b) => a.timeMs - b.timeMs)[0];
+      return {
+        ...p, takes: mine.length, ote, cards: mine.map(r => r.poemId),
+        avg: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null,
+        fastest
+      };
+    }).sort((a, b) => b.takes - a.takes || a.ote - b.ote);
+  },
+
+  showReport(m) {
+    $('#matchSetup').hidden = true;
+    $('#matchPlay').hidden = true;
+    const el = $('#matchReport');
+    el.hidden = false;
+    const recs = m.records.filter(Boolean);
+    const rk = this.ranking(m);
+    const max = Math.max(1, ...rk.map(r => r.takes));
+    const none = recs.filter(r => r.takerId == null);
+    const fast = recs.filter(r => r.takerId != null && r.timeMs > 0).sort((a, b) => a.timeMs - b.timeMs)[0];
+    const voiceN = recs.filter(r => r.via === 'voice').length;
+    const dur = m.endedAt ? Math.round((new Date(m.endedAt) - new Date(m.startedAt)) / 60000) : 0;
+    const d = new Date(m.startedAt);
+    const name = pid => esc(m.players.find(p => p.id === pid)?.name ?? '?');
+    let pos = 0, prev = null;
+    const rows = rk.map((r, i) => {
+      if (!prev || prev.takes !== r.takes || prev.ote !== r.ote) pos = i + 1;
+      prev = r;
+      return `<div class="rank-row${pos === 1 && r.takes > 0 ? ' first' : ''}">
+        <span class="pos">${pos === 1 && r.takes > 0 ? '🏆' : pos}</span>
+        <div><div class="name">${esc(r.name)}</div>
+          <div class="detail">お手つき ${r.ote}回 ・ 平均 ${r.avg ? (r.avg / 1000).toFixed(1) + '秒' : '—'}${r.fastest ? ` ・ 最速「${esc(POEM_BY_ID[r.fastest.poemId].kimariji)}」${(r.fastest.timeMs / 1000).toFixed(1)}秒` : ''}</div>
+          <div class="bar"><div style="width:${r.takes / max * 100}%"></div></div></div>
+        <span class="score">${r.takes}<small style="font-size:.8rem">枚</small></span></div>`;
+    }).join('');
+
+    const perPlayer = rk.filter(r => r.cards.length).map(r => `
+      <h3>${esc(r.name)} さんが取った札（${r.cards.length}枚）</h3>
+      <div class="mini-list">${r.cards.map(id => { const p = POEM_BY_ID[id]; return `<div class="mini-item"><span class="k">${esc(p.kimariji)}</span><span class="grow">${esc(p.kami[0])} … ${esc(p.shimo.join(' '))}</span></div>`; }).join('')}</div>`).join('');
+
+    const options = sel => `<option value="">取り手なし</option>` + m.players.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+    const timeline = recs.map((r, i) => {
+      const p = POEM_BY_ID[r.poemId];
+      return `<tr><td>${i + 1}</td><td class="k">${esc(p.kimariji)}</td><td>${esc(p.kami[0])}</td>
+        <td><select data-fix="${i}" class="no-print-border">${options(r.takerId)}</select>${r.via === 'voice' ? ' 🎙' : ''}</td>
+        <td>${r.timeMs ? (r.timeMs / 1000).toFixed(1) + '秒' : '—'}</td>
+        <td>${r.ote.map(name).join('・')}</td></tr>`;
+    }).join('');
+
+    el.innerHTML = `
+      <div class="card report">
+        <h2 class="mincho">対局レポート</h2>
+        <p class="hint center">${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ・ ${recs.length}枚 読み上げ ・ ${dur}分</p>
+        <div class="rank">${rows}</div>
+      </div>
+      <div class="card">
+        <div class="report-facts">
+          <div class="fact"><small>最速の一枚</small><b>${fast ? `${name(fast.takerId)} さん「${esc(POEM_BY_ID[fast.poemId].kimariji)}」${(fast.timeMs / 1000).toFixed(1)}秒` : '—'}</b></div>
+          <div class="fact"><small>だれも取れなかった札</small><b>${none.length}枚</b></div>
+          <div class="fact"><small>お手つき合計</small><b>${rk.reduce((n, r) => n + r.ote, 0)}回</b></div>
+          <div class="fact"><small>声で記録できた札</small><b>${voiceN} / ${recs.filter(r => r.takerId != null).length}枚</b></div>
+        </div>
+        ${none.length ? `<h3>だれも取れなかった札</h3>
+          <div class="mini-list">${none.map(r => { const p = POEM_BY_ID[r.poemId]; return `<div class="mini-item"><span class="k">${esc(p.kimariji)}</span><span class="grow">${esc(p.kami.join(' '))} ／ ${esc(p.shimo.join(' '))}</span></div>`; }).join('')}</div>
+          <div class="btn-row"><button class="btn" id="btnWeakFromReport">この${none.length}枚を暗記の練習に入れる</button></div>` : ''}
+        ${perPlayer}
+      </div>
+      <div class="card">
+        <h3>1枚ずつの記録 <small class="hint">（取った人がちがうときは、ここで直せます）</small></h3>
+        <table class="tl"><thead><tr><th>#</th><th>決まり字</th><th>上の句</th><th>取った人</th><th>時間</th><th>お手つき</th></tr></thead>
+        <tbody>${timeline}</tbody></table>
+      </div>
+      <div class="btn-row wrap">
+        <button class="btn" id="btnPrintReport">🖨 印刷・PDF</button>
+        <button class="btn" id="btnRematch">同じ設定でもう一局</button>
+        <button class="btn" id="btnBackSetup">対局の準備へ</button>
+        <button class="btn btn-primary" data-go="home">ホームへ</button>
+      </div>`;
+
+    el.querySelectorAll('[data-fix]').forEach(s => s.onchange = () => {
+      const r = recs[+s.dataset.fix];
+      r.takerId = s.value || null;
+      r.skipped = !s.value;
+      if (!s.value) r.timeMs = null;
+      r.via = s.value ? 'edit' : null;
+      Store.save();
+      this.showReport(m);
+    });
+    $('#btnWeakFromReport') && ($('#btnWeakFromReport').onclick = () => {
+      SRS.markWeak(none.map(r => r.poemId));
+      toast(`${none.length}枚を今日の練習に入れました`);
+      $('#btnWeakFromReport').disabled = true;
+    });
+    $('#btnPrintReport').onclick = () => window.print();
+    $('#btnRematch').onclick = () => { this.m = null; this.start(m); };
+    $('#btnBackSetup').onclick = () => { this.m = null; this.showSetup(); };
+    window.scrollTo(0, 0);
+  },
+
+  abort() {
+    this.token++; Speaker.cancel(); this.poke(); Ears.stop();
+    try { this.wakeLock?.release(); } catch (e) {}
+    this.m = null; this.paused = false; this.updatePauseBtn();
+  },
+
+  bind() {
+    // スマホで画面を切り替えて戻ってきたら、画面が消えない設定をかけ直す
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && this.m && !this.m.done) this.requestWake();
+    });
+    $('#btnAddPlayer').onclick = () => {
+      const n = Store.players.length;
+      Store.players.push({ id: 'p' + Date.now(), name: String.fromCharCode(65 + (n % 26)), aliases: '' });
+      Store.save(); this.renderPlayers();
+    };
+    $('#playerList').addEventListener('input', e => {
+      const row = e.target.closest('.player-row'); if (!row) return;
+      Store.players[+row.dataset.i][e.target.dataset.k] = e.target.value;
+      Store.save();
+    });
+    $('#playerList').addEventListener('click', e => {
+      const b = e.target.closest('[data-del]'); if (!b) return;
+      if (Store.players.length <= 1) return toast('1人以上必要です');
+      Store.players.splice(+b.dataset.del, 1);
+      Store.save(); this.renderPlayers();
+    });
+    $('#mPool').onchange = () => $('#mRangeWrap').hidden = $('#mPool').value !== 'range';
+    $('#btnMicTest').onclick = () => this.toggleMicTest();
+    $('#btnStartMatch').onclick = () => this.start();
+    $('#historyList').addEventListener('click', e => {
+      const b = e.target.closest('[data-hist]'); if (!b) return;
+      this.showReport(Store.history[+b.dataset.hist]);
+    });
+    $('#mPlayerBtns').addEventListener('click', e => {
+      const o = e.target.closest('[data-ote]');
+      if (o) { e.stopPropagation(); return this.registerOte(o.dataset.ote, 'tap'); }
+      const b = e.target.closest('.pbtn');
+      if (b) this.registerTake(b.dataset.pid, 'tap');
+    });
+    $('#btnMPause').onclick = () => this.paused ? this.resume() : this.pause();
+    $('#btnMRepeat').onclick = () => this.repeat();
+    $('#btnMNext').onclick = () => this.skip();
+    $('#btnMUndo').onclick = () => this.undo();
+    $('#btnMEnd').onclick = () => {
+      const m = this.m; if (!m) return;
+      if (m.idx < m.order.length - 1 && !confirm('まだ途中です。ここで終わりにしてレポートを出しますか？')) return;
+      this.finish();
+    };
+    // 対局中に別の画面へ行くとき
+    leaveGuards.push((from, to) => {
+      if (from === 'match' && this.micTesting) this.toggleMicTest();
+      if (from === 'match' && this.m && !this.m.done) {
+        if (!confirm('対局を中断して別の画面へ移りますか？（この対局の記録は残りません）')) return false;
+        this.abort();
+      }
+      return true;
+    });
+  }
+};
+window.Match = Match;
+document.addEventListener('DOMContentLoaded', () => Match.bind());
+
+</script>
+</body>
+</html>
